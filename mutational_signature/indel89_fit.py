@@ -8,8 +8,10 @@ import numpy as np
 from .indel89_channels import CHANNELS, CHANNEL_SET
 
 
-def reference_path(experimental=False):
-  name = 'experimental' if experimental else 'consensus'
+def reference_path(experimental=False, crc=False):
+  if experimental and crc:
+    raise ValueError('choose experimental profiles or the CRC consensus subset')
+  name = 'crc23' if crc else 'experimental' if experimental else 'consensus'
   return files('mutational_signature').joinpath('data', f'koh2025_ind89_{name}.tsv')
 
 

@@ -156,3 +156,19 @@ The separate `verify_indel89_prepare.R` harness exercises the referenced
 fixture records its hash and the block URL. Golden tests run without R or network
 access. This verifies computational agreement on those fixtures, not clinical
 performance or WES applicability. No private cohort was processed.
+
+## CRC-restricted consensus definitions
+
+`reference_path(crc=True)` returns `koh2025_ind89_crc23.tsv`: 23 unchanged
+consensus signatures represented by the paper's 25 CRC-derived profiles.
+`koh2025_ind89_crc_mapping.tsv` preserves the many-to-one Table 11 mapping.
+These are consensus profiles selected for CRC, not the 25 CRC tissue-specific
+profiles or a reproduction of the paper's tissue-specific FitMS workflow.
+
+The CRC subset contains InD1, InD2a, InD4a, InD5, InD6, InD7, InD8, InD9b,
+InD10, InD11, InD12, InD14, InD15, InD16a, InD18, InD19, InD20, InD23,
+InD24, InD26, InD27, InD28 and InD29. Source weights and all 89 channels are
+retained without averaging or renormalization. Regenerate from the paper's
+workbook using `scripts/build_crc_indel89_reference.py`; its required output
+arguments make every written file explicit. Separate provenance records the
+workbook, parent matrix and generated-file hashes.
