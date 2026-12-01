@@ -8,6 +8,7 @@ __pycache__/
 build/
 dist/
 htmlcov/
+private/
 *.count
 *.counts
 *.exposures
