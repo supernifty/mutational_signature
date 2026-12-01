@@ -11,7 +11,9 @@ import csv
 import collections
 import gzip
 import itertools
+import json
 import logging
+import math
 import sys
 
 import cyvcf2
@@ -42,112 +44,16 @@ DOUBLETS = set(['AC>CA', 'AC>CG', 'AC>CT', 'AC>GA', 'AC>GG', 'AC>GT', 'AC>TA', '
 
 INDELS_83 = set(['DEL_C_1_0', 'DEL_C_1_1', 'DEL_C_1_2', 'DEL_C_1_3', 'DEL_C_1_4', 'DEL_C_1_5+', 'DEL_MH_2_1', 'DEL_MH_3_1', 'DEL_MH_3_2', 'DEL_MH_4_1', 'DEL_MH_4_2', 'DEL_MH_4_3', 'DEL_MH_5+_1', 'DEL_MH_5+_2', 'DEL_MH_5+_3', 'DEL_MH_5+_4', 'DEL_MH_5+_5+', 'DEL_T_1_0', 'DEL_T_1_1', 'DEL_T_1_2', 'DEL_T_1_3', 'DEL_T_1_4', 'DEL_T_1_5+', 'DEL_repeats_2_0', 'DEL_repeats_2_1', 'DEL_repeats_2_2', 'DEL_repeats_2_3', 'DEL_repeats_2_4', 'DEL_repeats_2_5+', 'DEL_repeats_3_0', 'DEL_repeats_3_1', 'DEL_repeats_3_2', 'DEL_repeats_3_3', 'DEL_repeats_3_4', 'DEL_repeats_3_5+', 'DEL_repeats_4_0', 'DEL_repeats_4_1', 'DEL_repeats_4_2', 'DEL_repeats_4_3', 'DEL_repeats_4_4', 'DEL_repeats_4_5+', 'DEL_repeats_5+_0', 'DEL_repeats_5+_1', 'DEL_repeats_5+_2', 'DEL_repeats_5+_3', 'DEL_repeats_5+_4', 'DEL_repeats_5+_5+', 'INS_C_1_0', 'INS_C_1_1', 'INS_C_1_2', 'INS_C_1_3', 'INS_C_1_4', 'INS_C_1_5+', 'INS_T_1_0', 'INS_T_1_1', 'INS_T_1_2', 'INS_T_1_3', 'INS_T_1_4', 'INS_T_1_5+', 'INS_repeats_2_0', 'INS_repeats_2_1', 'INS_repeats_2_2', 'INS_repeats_2_3', 'INS_repeats_2_4', 'INS_repeats_2_5+', 'INS_repeats_3_0', 'INS_repeats_3_1', 'INS_repeats_3_2', 'INS_repeats_3_3', 'INS_repeats_3_4', 'INS_repeats_3_5+', 'INS_repeats_4_0', 'INS_repeats_4_1', 'INS_repeats_4_2', 'INS_repeats_4_3', 'INS_repeats_4_4', 'INS_repeats_4_5+', 'INS_repeats_5+_0', 'INS_repeats_5+_1', 'INS_repeats_5+_2', 'INS_repeats_5+_3', 'INS_repeats_5+_4', 'INS_repeats_5+_5+'])
 
-# Koh 2025 https://www.nature.com/articles/s41588-025-02152-y see supp table 8
-INDELS_89 = set([
-  'A[Ins(C):R0]A',
-  'A[Ins(C):R0]T',
-  'Ins(C):R(0,3)',
-  'Ins(C):R(4,6)',
-  'Ins(C):R(7,9)',
-  'A[Ins(T):R(0,4)]A',
-  'A[Ins(T):R(0,4)]C',
-  'A[Ins(T):R(0,4)]G',
-  'C[Ins(T):R(0,4)]A',
-  'C[Ins(T):R(0,4)]C',
-  'C[Ins(T):R(0,4)]G',
-  'G[Ins(T):R(0,4)]A',
-  'G[Ins(T):R(0,4)]C',
-  'G[Ins(T):R(0,4)]G',
-  'A[Ins(T):R(5,7)]A',
-  'A[Ins(T):R(5,7)]C',
-  'A[Ins(T):R(5,7)]G',
-  'C[Ins(T):R(5,7)]A',
-  'C[Ins(T):R(5,7)]C',
-  'C[Ins(T):R(5,7)]G',
-  'G[Ins(T):R(5,7)]A',
-  'G[Ins(T):R(5,7)]C',
-  'G[Ins(T):R(5,7)]G',
-  'A[Ins(T):R(8,9)]A',
-  'A[Ins(T):R(8,9)]C',
-  'A[Ins(T):R(8,9)]G',
-  'C[Ins(T):R(8,9)]A',
-  'C[Ins(T):R(8,9)]C',
-  'C[Ins(T):R(8,9)]G',
-  'G[Ins(T):R(8,9)]A',
-  'G[Ins(T):R(8,9)]C',
-  'G[Ins(T):R(8,9)]G',
-  'Ins(2,4):R0',
-  'Ins(5,):R0',
-  'Ins(2,4):R1',
-  'Ins(5,):R1',
-  'Ins(2,):R(2,4)',
-  'Ins(2,):R(5,9)',
-  '[Del(C):R1]A',
-  '[Del(C):R1]T',
-  '[Del(C):R2]A',
-  '[Del(C):R2]T',
-  '[Del(C):R3]A',
-  '[Del(C):R3]T',
-  '[Del(C):R(4,5)]A',
-  '[Del(C):R(4,5)]T',
-  '[Del(C):R(1,5)]G',
-  'Del(C):R(6,9)',
-  'A[Del(T):R(1,4)]A',
-  'A[Del(T):R(1,4)]C',
-  'A[Del(T):R(1,4)]G',
-  'C[Del(T):R(1,4)]A',
-  'C[Del(T):R(1,4)]C',
-  'C[Del(T):R(1,4)]G',
-  'G[Del(T):R(1,4)]A',
-  'G[Del(T):R(1,4)]C',
-  'G[Del(T):R(1,4)]G',
-  'A[Del(T):R(5,7)]A',
-  'A[Del(T):R(5,7)]C',
-  'A[Del(T):R(5,7)]G',
-  'C[Del(T):R(5,7)]A',
-  'C[Del(T):R(5,7)]C',
-  'C[Del(T):R(5,7)]G',
-  'G[Del(T):R(5,7)]A',
-  'G[Del(T):R(5,7)]C',
-  'G[Del(T):R(5,7)]G',
-  'A[Del(T):R(8,9)]A',
-  'A[Del(T):R(8,9)]C',
-  'A[Del(T):R(8,9)]G',
-  'C[Del(T):R(8,9)]A',
-  'C[Del(T):R(8,9)]C',
-  'C[Del(T):R(8,9)]G',
-  'G[Del(T):R(8,9)]A',
-  'G[Del(T):R(8,9)]C',
-  'G[Del(T):R(8,9)]G',
-  'Del(2,4):R1',
-  'Del(5,):R1',
-  'Del(2,8):U(1,2):R(2,4)',
-  'Del(2,):U(1,2):R(5,9)',
-  'Del(3,):U(3,):R2',
-  'Del(3,):U(3,):R(3,9)',
-  'Del(2,5):M1',
-  'Del(3,5):M2',
-  'Del(4,5):M(3,4)',
-  'Del(6,):M1',
-  'Del(6,):M2',
-  'Del(6,):M3',
-  'Del(6,):M(4,)',
-  'Complex'
-])
-
 def normalize_doublet(v, strand_tx, strand_exon):
-  if v not in DOUBLETS:
-    # reverse it
-    try:
-      v = '{}{}>{}{}'.format(COMP[v[1]], COMP[v[0]], COMP[v[4]], COMP[v[3]])
-      return v, COMP_TX[strand_tx], COMP_TX[strand_exon]
-    except:
-      logging.warning('something weird with doublet %s', v)
-
-    if v not in DOUBLETS:
-      logging.warning('failed to solve doublet %s', v)
-  # v was a normal doublet
-  return v, strand_tx, strand_exon
+  if (len(v) != 5 or v[2] != '>' or set(v[:2] + v[3:]) - set('ACGT')
+      or v[0] == v[3] or v[1] == v[4]):
+    raise ValueError('not a double-base substitution: ' + v)
+  if v in DOUBLETS:
+    return v, strand_tx, strand_exon
+  reverse = '{}{}>{}{}'.format(COMP[v[1]], COMP[v[0]], COMP[v[4]], COMP[v[3]])
+  if reverse not in DOUBLETS:
+    raise ValueError('DBS has no canonical channel: ' + v)
+  return reverse, COMP_TX[strand_tx], COMP_TX[strand_exon]
 
 def update_chroms(required, chroms, genome, next_chrom):
   '''
@@ -183,209 +89,207 @@ def update_chroms(required, chroms, genome, next_chrom):
   return None
 
 def no_chr(chrom):
-  if chrom == 'MT':
-    return 'M'
-  # deals with chrUn_gl000220.1
-  return chrom.split('.')[0].split('_', maxsplit=1)[-1].replace('chr', '').upper()
+  # Strip only the chromosome prefix. Underscores and version suffixes are
+  # part of a contig's identity, not separators that may be discarded.
+  chrom = chrom[3:] if chrom[:3].lower() == 'chr' else chrom
+  chrom = chrom.upper()
+  return 'M' if chrom == 'MT' else chrom
+
+NormalizedVariant = collections.namedtuple('NormalizedVariant', 'CHROM POS REF ALT INFO')
+
+
+class VariantError(ValueError):
+  def __init__(self, reason):
+    self.reason = reason
+    super().__init__(reason)
+
+
+def normalize_variant(variant, chroms):
+  """Validate against the reference and left-normalize a biallelic event.
+
+  Empty alleles (MAF) are accepted; VCF alleles are trimmed to the changed
+  sequence first. Complex replacements and >2-base substitutions are rejected
+  explicitly because they have no channel in the supported SBS/DBS/ID83 set.
+  """
+  chrom = no_chr(variant.CHROM)
+  if chrom not in chroms:
+    raise VariantError('missing_chromosome')
+  if len(variant.ALT) != 1:
+    raise VariantError('multiallelic_split_required')
+  ref = '' if variant.REF == '-' else variant.REF.upper()
+  alt = '' if variant.ALT[0] == '-' else variant.ALT[0].upper()
+  if set(ref + alt) - set('ACGT'):
+    raise VariantError('unsupported_allele')
+  sequence = chroms[chrom]
+  start = variant.POS - 1
+  if start < 0 or start + len(ref) > len(sequence):
+    raise VariantError('out_of_bounds')
+  if sequence[start:start + len(ref)].upper() != ref:
+    raise VariantError('reference_mismatch')
+  if ref == alt:
+    raise VariantError('no_change')
+  while ref and alt and ref[-1] == alt[-1]:
+    ref, alt = ref[:-1], alt[:-1]
+  while ref and alt and ref[0] == alt[0]:
+    ref, alt, start = ref[1:], alt[1:], start + 1
+  if ref and alt:
+    if len(ref) != len(alt):
+      raise VariantError('complex_replacement')
+    if len(ref) > 2 or any(a == b for a, b in zip(ref, alt)):
+      raise VariantError('unsupported_mnv')
+    return NormalizedVariant(chrom, start + 1, ref, [alt], variant.INFO)
+  change = ref or alt
+  while start > 0 and sequence[start - 1].upper() == change[-1]:
+    change = sequence[start - 1].upper() + change[:-1]
+    start -= 1
+  ref, alt = (change, '') if ref else ('', change)
+  # Use a left anchor where available; at the start of a contig use empty alleles.
+  if start:
+    anchor = sequence[start - 1].upper()
+    ref, alt, position = anchor + ref, anchor + alt, start
+  else:
+    position = 1
+  return NormalizedVariant(chrom, position, ref, [alt], variant.INFO)
+
 
 def get_indel_category(variant, chroms):
-  category = {}
-  # tcga/intogen put - in the alt
-  alt = variant.ALT[0]
-  if alt == '-':
-    alt = ''
-  del_length = len(variant.REF) - len(alt) # -ve for insertions
-  # indel can be INS or DEL
-  if del_length > 0:
-    category['category'] = 'DEL'
-  else:
-    category['category'] = 'INS'
-
-  # length can be 1 2 3 4 5+
-  if abs(del_length) >= 5:
-    category['length'] = '5+'
-  else:
-    category['length'] = abs(del_length)
-
-  # measure repeat length
+  variant = normalize_variant(variant, chroms)
+  ref, alt = variant.REF, variant.ALT[0]
+  if len(ref) == len(alt):
+    raise VariantError('not_an_indel')
+  deletion = len(ref) > len(alt)
+  change = ref[len(alt):] if deletion else alt[len(ref):]
+  size = len(change)
+  start = variant.POS - 1 + min(len(ref), len(alt))
+  sequence = chroms[no_chr(variant.CHROM)]
+  right = start + (size if deletion else 0)
   repeats = 0
-  if del_length > 0: # deletion
-    if len(alt) == 0:
-      # deletions look like TA -> - e.g. in TCGA
-      deleted_sequence = variant.REF
-    else:  
-      # deletions look like TAAA -> T POS is where the T is
-      deleted_sequence = variant.REF[len(alt):]
-    logging.debug('deleted sequence is %s from %s to %s', deleted_sequence, variant.REF, alt)
-    # first look for ongoing repeated sequence. POS-1 puts us at the T
-    current_pos = variant.POS + len(alt) - 1 + len(deleted_sequence)
-    while chroms[no_chr(variant.CHROM)][current_pos:current_pos + len(deleted_sequence)] == deleted_sequence:
-      current_pos += len(deleted_sequence)
-      repeats += 1
-      if repeats > 10000:
-        break
-
-    if del_length == 1:
-      category['repeats'] = '5+' if repeats >= 5 else repeats
-      category['content'] = INDEL_COMP[deleted_sequence]
-    else: # del length > 1
-      if repeats == 0:
-        # measure microhomology if deletion is not repeat
-        microhomology = 0
-        # first look to the right
-        for pos in range(0, len(deleted_sequence)):
-          if chroms[no_chr(variant.CHROM)][variant.POS + len(alt) - 1 + len(deleted_sequence) + pos] == deleted_sequence[pos]:
-            microhomology += 1
-          else:
-            break
-        # now look to the left
-        for pos in range(len(deleted_sequence) - 1, -1, -1):
-          if chroms[no_chr(variant.CHROM)][variant.POS + len(alt) - 1 - len(deleted_sequence) + pos] == deleted_sequence[pos]:
-            microhomology += 1
-          else:
-            break
-
-        if microhomology >= del_length:
-          logging.warning('Microhomology calculation went wrong at %s:%i %i del length %i del sequence %s', no_chr(variant.CHROM), variant.POS, microhomology, del_length, deleted_sequence)
-        
-        if microhomology > 0:
-          category['repeats'] = '5+' if microhomology >= 5 else microhomology
-          category['content'] = 'MH'
-        else:
-          category['repeats'] = 0
-          category['content'] = 'repeats'
-      else:
-        category['repeats'] = '5+' if repeats >= 5 else repeats
-        category['content'] = 'repeats'
-
-  else: # insertion
-    if len(variant.REF) == 0:
-      # ref used to be -
-      inserted_sequence = alt
-    else:
-      # insertions look like G -> GCA. POS is where the G is
-      inserted_sequence = alt[len(variant.REF):]
-    current_pos = variant.POS + len(variant.REF) - 1
-    while chroms[no_chr(variant.CHROM)][current_pos:current_pos + len(inserted_sequence)] == inserted_sequence:
-      current_pos += len(inserted_sequence)
-      repeats += 1
-      if repeats > 10000:
-        break
-    category['repeats'] = '5+' if repeats >= 5 else repeats
-    if del_length == -1:
-      if inserted_sequence not in INDEL_COMP:
-        logging.warn('unexpected inserted sequence %s', inserted_sequence)
-        category['content'] = 'unknown'
-      else:
-        category['content'] = INDEL_COMP[inserted_sequence]
-    else: # insertion length > 1
-      category['content'] = 'repeats'
-
+  while sequence[right:right + size].upper() == change:
+    repeats += 1
+    right += size
+  mh = 0
+  if deletion and size > 1 and repeats == 0:
+    # ID83 uses the longest flank match, never a sum; a full copy is a repeat.
+    for length in range(1, size):
+      downstream = sequence[start + size:start + size + length].upper()
+      upstream = sequence[max(0, start - length):start].upper()
+      if downstream == change[:length] or upstream == change[-length:]:
+        mh = length
+  units = mh or repeats
+  category = dict(category='DEL' if deletion else 'INS',
+                  content=INDEL_COMP[change] if size == 1 else ('MH' if mh else 'repeats'),
+                  length='5+' if size >= 5 else size,
+                  repeats='5+' if units >= 5 else units)
+  key = '{category}_{content}_{length}_{repeats}'.format(**category)
+  if key not in INDELS_83:
+    raise VariantError('invalid_id83_channel')
   return category
 
-def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts=None, exons=None, tx_counts=None, mer=3, weight=None):
-  if no_chr(variant.CHROM) not in chroms:
-    logging.warning('chromosome %s not found in chroms: %s', no_chr(variant.CHROM), chroms.keys())
-    return
 
-  if variant.POS == 1 or variant.POS > len(chroms[no_chr(variant.CHROM)]):
-    logging.debug('skipped edge variant at %s:%i', no_chr(variant.CHROM), variant.POS)
-    return
+def region_strand(regions, chrom, positions):
+  if regions is None or chrom not in regions:
+    return None
+  assignments = []
+  for position in positions:
+    hits = {interval.data for interval in regions[chrom][position]}
+    if len(hits) != 1 or not hits <= {'+', '-'}:
+      return None
+    assignments.append(next(iter(hits)))
+  return assignments[0] if len(set(assignments)) == 1 else None
 
-  # tcga/intogen put - in the alt
-  alt = variant.ALT[0]
-  if alt == '-':
-    alt = ''
 
-  exon_strand = None
-  tx_strand = None
+def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts=None, exons=None, tx_counts=None, mer=3, weight=None, event_qc=None):
+  def tally(key, amount=1):
+    if event_qc is not None:
+      event_qc[key] = event_qc.get(key, 0) + amount
 
-  # determine strand if relevant
-  if exons is not None and no_chr(variant.CHROM) in exons:
-    intersections = exons[no_chr(variant.CHROM)][variant.POS]
-    if len(intersections) == 0:
-      logging.debug('%s:%i is not coding', no_chr(variant.CHROM), variant.POS)
-    elif len(intersections) > 1:
-      logging.debug('%i intersections at %s:%i', len(intersections), no_chr(variant.CHROM), variant.POS) # can't decide
-      # pick the first
-      exon_strand = list(intersections)[0][2] # + or -
-      logging.debug('%i intersections at %s:%i: first is %s', len(intersections), no_chr(variant.CHROM), variant.POS, exon_strand) # can't decide
-    else:
-      exon_strand = list(intersections)[0][2] # + or -
+  def reject(reason):
+    key = 'rejected_' + reason
+    tally(key)
+    # Bound repetitive warnings, while retaining complete rejection counters.
+    if event_qc is None or event_qc[key] <= 10:
+      logging.warning('skipping variant: %s at %s:%s', reason, variant.CHROM, variant.POS)
+    return None
 
-  # determine transcript if relevant
-  if transcripts is not None and no_chr(variant.CHROM) in transcripts:
-    intersections = transcripts[no_chr(variant.CHROM)][variant.POS]
-    if len(intersections) == 0:
-      logging.debug('%s:%i is not coding', no_chr(variant.CHROM), variant.POS)
-    elif len(intersections) > 1:
-      logging.debug('%i multiple intersections at %s:%i', len(intersections), no_chr(variant.CHROM), variant.POS) # can't decide
-      tx_strand = list(intersections)[0][2] # + or -
-      logging.debug('%i multiple intersections at %s:%i: first is %s', len(intersections), no_chr(variant.CHROM), variant.POS, tx_strand) # can't decide
-    else:
-      tx_strand = list(intersections)[0][2] # + or -
-
-  # determine weight if relevant
-  if weight is None:
-    count_weight = 1
-  else:
-    count_weight = variant.INFO[weight] # let's hope for a float
-  logging.debug('weight is %s', count_weight)
-
-  if indels and len(variant.REF) != len(alt):
-    category = get_indel_category(variant, chroms)
-    indel_category = '{category}_{content}_{length}_{repeats}'.format(**category)
-    counts[indel_category] += count_weight
-    #logging.debug('indel at %s:%s %s -> %s classified as %s', no_chr(variant.CHROM), variant.POS, variant.REF, alt, indel_category)
-    if indel_category not in INDELS_83:
-      logging.warning('unexpected indel category %s', indel_category)
-
-  # no need to look at this indel any more
-  if len(variant.REF) != 1 or len(alt) != 1:
+  tally('input_records')
+  try:
+    current = normalize_variant(variant, chroms)
+  except VariantError as error:
+    return reject(error.reason)
+  if mer < 1 or mer % 2 != 1:
+    raise ValueError('SBS context length must be positive and odd')
+  try:
+    count_weight = 1 if weight is None else float(variant.INFO[weight])
+    if not math.isfinite(count_weight) or count_weight < 0:
+      raise ValueError()
+  except (KeyError, TypeError, ValueError):
+    return reject('invalid_weight')
+  if (current.POS, current.REF, current.ALT[0]) != (variant.POS, variant.REF, variant.ALT[0]):
+    tally('normalized_records')
+  chrom, ref, alt = current.CHROM, current.REF, current.ALT[0]
+  is_indel = len(ref) != len(alt)
+  if is_indel:
     if not indels:
-      logging.debug('skipped indel at %s:%i', no_chr(variant.CHROM), variant.POS)
-    return
-
+      tally('ignored_indels')
+      return None
+    category = get_indel_category(current, chroms)
+    channel = '{category}_{content}_{length}_{repeats}'.format(**category)
+    counts[channel] += count_weight
+    tally('accepted_indels')
+    return None
   if just_indels:
-    return
+    tally('ignored_substitutions')
+    return None
 
-  # --- sbs
-  # 0 1 2 -> my indexes
-  # 1 2 3 -> vcf indexes
-  # pulling in -1 0 +1
-  context_extension = int((mer - 1) / 2) # 3 -> 1, 5 -> 2, etc
-  fragment = chroms[no_chr(variant.CHROM)][variant.POS - 1 - context_extension:variant.POS + context_extension].upper() # potentially could instead skip lower case
-  if fragment[context_extension] != variant.REF:
-    logging.warning('skipping variant with position mismatch at %s:%i: VCF: %s genome: %s[%s]%s', no_chr(variant.CHROM), variant.POS, variant.REF, fragment[0], fragment[1], fragment[2])
-    return
+  def strand_count(channel, strand_tx, strand_exon):
+    counts[channel] += count_weight
+    if tx_counts is not None:
+      if strand_tx is not None:
+        tx_counts[channel + '/' + strand_tx] += count_weight
+      if strand_exon is not None:
+        tx_counts[channel + '|' + strand_exon] += count_weight
 
-  if any([x not in 'ACGT' for x in ''.join([fragment, alt])]):
-    logging.warning('skipping variant with ill-defined transition {}>{} at {}:{}'.format(fragment, alt, no_chr(variant.CHROM), variant.POS))
-    return
-    
-  v = '{}>{}'.format(fragment, alt) # TODO multiallele
-  v, tx_strand, exon_strand = normalize_sbs(v, tx_strand, exon_strand) # strands will be none, + or -
-  counts[v] += count_weight
-  if tx_strand is not None:
-    tx_counts['{}/{}'.format(v, tx_strand)] += count_weight
-  if exon_strand is not None:
-    tx_counts['{}|{}'.format(v, exon_strand)] += count_weight
+  def add_doublet(raw, start):
+    positions = [start, start + 1]
+    tx = region_strand(transcripts, chrom, positions)
+    exon = region_strand(exons, chrom, positions)
+    channel, tx, exon = normalize_doublet(raw, tx, exon)
+    if channel not in DOUBLETS:
+      raise ValueError('invalid DBS channel: ' + channel)
+    strand_count(channel, tx, exon)
+    tally('accepted_dbs')
 
-  # --- doublets
-  if doublets:
-    if last_variant is not None and no_chr(last_variant.CHROM) == no_chr(variant.CHROM) and last_variant.POS == variant.POS - 1:
-      doublet = '{}{}>{}{}'.format(last_variant.REF, variant.REF, last_variant.ALT[0], alt) # TODO ALT[0] could be weird if '-' ?
-      if len(doublet) != 5:
-        logging.warning('skipping doublet %s at %s:%i', doublet, no_chr(variant.CHROM), variant.POS)
-      else:
-        doublet, tx_strand, exon_strand = normalize_doublet(doublet, tx_strand, exon_strand)
-        counts[doublet] += count_weight
-        if tx_strand is not None:
-          tx_counts['{}/{}'.format(doublet, tx_strand)] += count_weight
-        if exon_strand is not None:
-          tx_counts['{}|{}'.format(doublet, exon_strand)] += count_weight
-
-        logging.debug('doublet found at %s:%s: %s', no_chr(variant.CHROM), variant.POS, doublet)
+  # Count constituent SBSs for a direct DBS just as for two split SNVs.
+  for offset, (base, alternative) in enumerate(zip(ref, alt)):
+    position = current.POS - 1 + offset
+    extension = (mer - 1) // 2
+    if position - extension < 0 or position + extension >= len(chroms[chrom]):
+      tally('sbs_missing_flank')
+      continue
+    fragment = chroms[chrom][position - extension:position + extension + 1].upper()
+    if set(fragment) - set('ACGT'):
+      tally('sbs_ambiguous_flank')
+      continue
+    tx = region_strand(transcripts, chrom, [position])
+    exon = region_strand(exons, chrom, [position])
+    channel, tx, exon = normalize_sbs(fragment + '>' + alternative, tx, exon)
+    strand_count(channel, tx, exon)
+    tally('accepted_sbs')
+  if len(ref) == 2:
+    if doublets:
+      add_doublet(ref + '>' + alt, current.POS - 1)
+    else:
+      tally('ignored_dbs')
+    return None
+  if doublets and last_variant is not None:
+    try:
+      previous = normalize_variant(last_variant, chroms)
+    except VariantError:
+      previous = None
+    if (previous is not None and previous.CHROM == chrom and
+        len(previous.REF) == len(previous.ALT[0]) == 1 and previous.POS == current.POS - 1):
+      add_doublet(previous.REF + ref + '>' + previous.ALT[0] + alt, previous.POS - 1)
+  return current
 
 def multi_count(genome_fh, vcf_in, outs=None, chroms=None, variant_filters=None, doublets=False, indels=False, just_indels=False, mer=3, weight=None):
   logging.info('multi_count with %i filters...', len(variant_filters))
@@ -398,12 +302,24 @@ def multi_count(genome_fh, vcf_in, outs=None, chroms=None, variant_filters=None,
     logging.debug('using existing genome with %i chromosomes', len(chroms_seen))
 
   all_counts = [collections.defaultdict(int) for _ in range(len(variant_filters))]
+  all_qc = [{} for _ in variant_filters]
 
   next_chrom = None
 
-  last_variant = None
+  last_variants = [None] * len(variant_filters)
+  last_positions = {}
   #vcf_in = cyvcf2.VCF(vcf)
   for line, variant in enumerate(vcf_in):
+    chrom = no_chr(variant.CHROM)
+    if ((SKIP_ALT_CHROM and '_' in chrom) or (SKIP_M and chrom == 'M')):
+      for idx in range(len(last_variants)):
+        last_variants[idx] = None
+        reason = 'ignored_alternate_contigs' if '_' in chrom else 'ignored_mitochondrial_records'
+        all_qc[idx][reason] = all_qc[idx].get(reason, 0) + 1
+      continue
+    if variant.POS < last_positions.get(chrom, -1):
+      raise ValueError('input is not coordinate sorted within chromosome ' + chrom)
+    last_positions[chrom] = variant.POS
     if no_chr(variant.CHROM) not in chroms_seen:
       logging.debug('chrom %s seen in vcf', no_chr(variant.CHROM))
       next_chrom = update_chroms(no_chr(variant.CHROM), chroms, genome_fh, next_chrom)
@@ -412,9 +328,10 @@ def multi_count(genome_fh, vcf_in, outs=None, chroms=None, variant_filters=None,
     # keep track of lots of counts
     for idx, variant_filter in enumerate(variant_filters):
       if variant_filter(vcf_in, variant):
-        update_counts(all_counts[idx], variant, last_variant, chroms, doublets, indels, just_indels, mer=mer, weight=weight)
-
-    last_variant = variant
+        last_variants[idx] = update_counts(all_counts[idx], variant, last_variants[idx], chroms, doublets, indels, just_indels, mer=mer, weight=weight, event_qc=all_qc[idx])
+      else:
+        last_variants[idx] = None
+        all_qc[idx]['filtered_records'] = all_qc[idx].get('filtered_records', 0) + 1
 
     if (line + 1) % 100000 == 0:
       logging.debug('processed %i lines', line + 1)
@@ -446,16 +363,16 @@ def multi_count(genome_fh, vcf_in, outs=None, chroms=None, variant_filters=None,
 
       # add zero results for doublets
       if doublets:
-        for doublet in DOUBLETS:
+        for doublet in sorted(DOUBLETS):
           if doublet not in counts:
             out.write('{}\t{}\t{:.6f}\n'.format(doublet, 0, 0))
 
       if indels:
-        for indel in INDELS_83:
+        for indel in sorted(INDELS_83):
           if indel not in counts:
             out.write('{}\t{}\t{:.6f}\n'.format(indel, 0, 0))
 
-  return {'chroms': chroms, 'all_counts': all_counts, 'all_totals': all_total_counts}
+  return {'chroms': chroms, 'all_counts': all_counts, 'all_totals': all_total_counts, 'all_qc': all_qc}
 
 def read_transcripts(transcripts):
   logging.info('reading %s...', transcripts)
@@ -513,14 +430,26 @@ def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublet
   filtered = 0
 
   last_variant = None
+  event_qc = {}
+  last_positions = {}
   for line, variant in enumerate(vcf_in):
-    if SKIP_ALT_CHROM and '_' in variant.CHROM:
+    event_qc['records_seen'] = event_qc.get('records_seen', 0) + 1
+    chrom = no_chr(variant.CHROM)
+    if SKIP_ALT_CHROM and '_' in chrom:
       logging.info('skipping %s', variant.CHROM)
+      event_qc['ignored_alternate_contigs'] = event_qc.get('ignored_alternate_contigs', 0) + 1
+      last_variant = None
       continue
 
-    if SKIP_M and (variant.CHROM == 'M' or variant.CHROM == 'MT'):
+    if SKIP_M and chrom == 'M':
       logging.info('skipping %s', variant.CHROM)
+      event_qc['ignored_mitochondrial_records'] = event_qc.get('ignored_mitochondrial_records', 0) + 1
+      last_variant = None
       continue
+
+    if variant.POS < last_positions.get(chrom, -1):
+      raise ValueError('input is not coordinate sorted within chromosome ' + chrom)
+    last_positions[chrom] = variant.POS
 
     if no_chr(variant.CHROM) not in chroms_seen:
       logging.debug('chrom %s seen in vcf but not in %s', no_chr(variant.CHROM), chroms_seen)
@@ -529,11 +458,10 @@ def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublet
 
     if variant_filter is not None and not variant_filter(vcf_in, variant):
       filtered += 1
+      last_variant = None
       continue
 
-    update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts, exons, tx_counts, mer, weight=weight)
-
-    last_variant = variant
+    last_variant = update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts, exons, tx_counts, mer, weight=weight, event_qc=event_qc)
 
     if (line + 1) % 100000 == 0:
       logging.debug('processed %i lines. current counts: %s...', line + 1, ' '.join(['{}:{}'.format(k, counts[k]) for k in counts]))
@@ -551,7 +479,7 @@ def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublet
       nonCodingExon = tx_counts['{}|{}'.format(k, '+')] # + is noncoding
       codingExon = tx_counts['{}|{}'.format(k, '-')] # - is coding
 
-      out.write('{}\t{}\t{:.6f}\t{}\t{}\t{:.6f}\t{}\t{}\t{:.6f}\n'.format(k, counts[k], counts[k] / total_count, 
+      out.write('{}\t{}\t{:.6f}\t{}\t{}\t{:.6f}\t{}\t{}\t{:.6f}\n'.format(k, counts[k], counts[k] / total_count if total_count else 0,
         codingTx, nonCodingTx, scipy.stats.binomtest(k=codingTx, n=max(1, codingTx + nonCodingTx)).pvalue,
         codingExon, nonCodingExon, scipy.stats.binomtest(k=codingExon, n=max(1, codingExon + nonCodingExon)).pvalue))
 
@@ -570,16 +498,18 @@ def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublet
 
     # add zero results for doublets
     if doublets:
-      for doublet in DOUBLETS:
+      for doublet in sorted(DOUBLETS):
         if doublet not in counts:
           out.write('{}\t{}\t{:.6f}\t{}\t{}\t{}\t{}\t{}\t{}\n'.format(doublet, 0, 0, 0, 0, 1, 0, 0, 1))
 
     if indels:
-      for indel in INDELS_83:
+      for indel in sorted(INDELS_83):
         if indel not in counts:
           out.write('{}\t{}\t{:.6f}\t{}\t{}\t{}\t{}\t{}\t{}\n'.format(indel, 0, 0, 0, 0, 1, 0, 0, 1))
 
-  return {'chroms': chroms, 'counts': counts, 'total': total_count}
+  event_qc['filtered_records'] = filtered
+  logging.info('record QC: %s', json.dumps(event_qc, sort_keys=True))
+  return {'chroms': chroms, 'counts': counts, 'total': total_count, 'qc': event_qc}
 
 def get_value(header, col, row):
   return row[header.index(col)]
@@ -647,6 +577,7 @@ if __name__ == '__main__':
   parser.add_argument('--extended', required=False, nargs='+', help='the 5 prime base count e.g. at -3=A -4=A')
   parser.add_argument('--mer', required=False, default=3, type=int, help='context length to consider for sbs')
   parser.add_argument('--weight_field', required=False, help='weight mutations by vcf field')
+  parser.add_argument('--count-qc', help='record-level QC JSON; use {index} for multiple inputs')
   parser.add_argument('--verbose', action='store_true', help='more logging')
   args = parser.parse_args()
   if args.verbose:
@@ -654,6 +585,10 @@ if __name__ == '__main__':
   else:
     logging.basicConfig(format='%(asctime)s %(levelname)s %(message)s', level=logging.INFO)
 
+  if args.out is not None and len(args.out) != len(args.vcf):
+    parser.error('provide one --out path per --vcf input')
+  if args.count_qc and len(args.vcf) > 1 and '{index}' not in args.count_qc:
+    parser.error('--count-qc needs {index} for multiple inputs')
   chroms = None
   for idx, v in enumerate(args.vcf):
     if args.maf_sample is not None:
@@ -668,6 +603,12 @@ if __name__ == '__main__':
       out_fn = args.out[idx]
     logging.info('processing %i of %i: %s -> %s...', idx, len(args.vcf), v, out_fn)
     result = count(genome_fh=open(args.genome, 'r'), vcf_in=vcf_in, out=out, chroms=chroms, doublets=args.doublets, indels=args.indels, just_indels=args.just_indels, transcripts_fn=args.transcripts, mer=args.mer, weight=args.weight_field, extended=args.extended)
+    if args.count_qc:
+      with open(args.count_qc.format(index=idx + 1), 'w') as fh:
+        json.dump(result.get('qc', {}), fh, indent=2)
+        fh.write('\n')
+    if out is not sys.stdout:
+      out.close()
     chroms = result['chroms']
     logging.info('chroms is %s', chroms.keys())
     logging.info('processing %i of %i: %s -> %s: done', idx, len(args.vcf), v, out_fn)
