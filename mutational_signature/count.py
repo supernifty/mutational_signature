@@ -198,6 +198,42 @@ def region_strand(regions, chrom, positions):
   return assignments[0] if len(set(assignments)) == 1 else None
 
 
+def single_base_indel_strand(variant, alt, regions):
+  '''Return the strand of a 1-bp indel in its canonical C/T orientation.
+
+  RefSeq intervals are zero-based, half-open. Deletions use the deleted
+  base, not the VCF anchor; insertions require both flanks of the junction
+  to have an unambiguous, matching strand. Opposite-strand overlaps and
+  unannotated sites are unassigned. Longer ID83 channels have no C/T
+  orientation and are deliberately not assigned a strand here.
+  '''
+  if regions is None or no_chr(variant.CHROM) not in regions:
+    return None
+  ref = variant.REF
+  if len(ref) == len(alt) + 1 and ref.startswith(alt):
+    sequence = ref[len(alt):].upper()
+    positions = [variant.POS - 1 + len(alt)]
+  elif len(alt) == len(ref) + 1 and alt.startswith(ref):
+    sequence = alt[len(ref):].upper()
+    junction = variant.POS - 1 + len(ref)
+    positions = [junction - 1, junction]
+  else:
+    return None
+  if sequence not in COMP:
+    return None
+  tree = regions[no_chr(variant.CHROM)]
+  strands = []
+  for position in positions:
+    hits = {interval.data for interval in tree[position]}
+    if len(hits) != 1 or not hits <= {'+', '-'}:
+      return None
+    strands.append(next(iter(hits)))
+  if len(set(strands)) != 1:
+    return None
+  strand = strands[0]
+  return COMP_TX[strand] if sequence in ('A', 'G') else strand
+
+
 def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts=None, exons=None, tx_counts=None, mer=3, weight=None, event_qc=None):
   def tally(key, amount=1):
     if event_qc is not None:
@@ -236,6 +272,11 @@ def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_
     channel = '{category}_{content}_{length}_{repeats}'.format(**category)
     counts[channel] += count_weight
     tally('accepted_indels')
+    if tx_counts is not None and category['length'] == 1:
+      for regions, separator in [(transcripts, '/'), (exons, '|')]:
+        strand = single_base_indel_strand(current, alt, regions)
+        if strand is not None:
+          tx_counts[channel + separator + strand] += count_weight
     return None
   if just_indels:
     tally('ignored_substitutions')
