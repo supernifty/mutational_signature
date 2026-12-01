@@ -86,10 +86,21 @@ def test_mixed_context_file_ignores_nonmatching_contexts(tmp_path):
   assert {row["total_mutations"] for row in reps} == {100}
 
 
-def test_fails_when_no_positive_contexts_match(tmp_path):
+def test_all_zero_matching_contexts_emit_zero_exposures(tmp_path):
+  signatures, counts = write_fixture(tmp_path)
+  counts.write_text("Variation\tCount\nA>A\t0\nC>C\t0\nG>G\t0\n")
+  rows, reps = ss.run(base_args(signatures, counts, replicates=3), out=None)
+  assert {row["point_exposure_proportion"] for row in rows} == {0.0}
+  assert {row["detection_frequency"] for row in rows} == {0.0}
+  assert {row["total_mutations"] for row in rows} == {0}
+  assert {row["exposure_proportion"] for row in reps} == {0.0}
+  assert {row["total_mutations"] for row in reps} == {0}
+
+
+def test_fails_when_no_contexts_match(tmp_path):
   signatures, counts = write_fixture(tmp_path)
   counts.write_text("Variation\tCount\nDEL_T_1_4\t12\nINS_C_1_3\t5\n")
-  with pytest.raises(ValueError, match="total count must be greater than zero"):
+  with pytest.raises(ValueError, match="no count contexts match signature definitions"):
     ss.run(base_args(signatures, counts, replicates=3), out=None)
 
 

@@ -18,20 +18,29 @@ def percentile_label(value):
   return text
 
 
-def validate_counts(counts):
+def validate_counts(counts, require_positive=True):
   if np.any(counts < 0):
     raise ValueError('counts must be non-negative')
   if not np.all(np.equal(counts, np.floor(counts))):
     raise ValueError('counts must be integers')
   total = int(np.sum(counts))
-  if total <= 0:
+  if require_positive and total <= 0:
     raise ValueError('total count must be greater than zero')
   return total
 
 
-def perturb_counts(counts, method, rng, alpha=0.5, fraction=None, mutation_count=None):
+def perturb_counts(counts, method, rng, alpha=0.1, fraction=None, mutation_count=None):
   counts = np.array(counts, dtype=int)
-  total = validate_counts(counts)
+  total = validate_counts(counts, require_positive=False)
+  if method == 'downsample':
+    if (fraction is None) == (mutation_count is None):
+      raise ValueError('downsample requires exactly one of fraction or mutation_count')
+    if fraction is not None and (fraction <= 0 or fraction > 1):
+      raise ValueError('fraction must be greater than zero and no more than one')
+  if total == 0:
+    if method == 'downsample' and mutation_count not in (None, 0):
+      raise ValueError('downsample mutation count cannot exceed observed count')
+    return np.zeros(len(counts), dtype=int)
 
   if method == 'multinomial':
     return rng.multinomial(total, counts / total)
@@ -43,11 +52,7 @@ def perturb_counts(counts, method, rng, alpha=0.5, fraction=None, mutation_count
     return rng.multinomial(total, p_boot)
 
   if method == 'downsample':
-    if (fraction is None) == (mutation_count is None):
-      raise ValueError('downsample requires exactly one of fraction or mutation_count')
     if fraction is not None:
-      if fraction <= 0 or fraction > 1:
-        raise ValueError('fraction must be greater than zero and no more than one')
       target = int(total * fraction)
     else:
       target = int(mutation_count)
@@ -151,7 +156,16 @@ def subset_signature_matrix(signature_matrix, indices):
 
 
 def fit_catalogue(signature_matrix, counts, mode, metric, solver, max_sigs, refine_minimum_error, context_cutoff=1e6):
-  total_mutations = validate_counts(counts)
+  total_mutations = validate_counts(counts, require_positive=False)
+  if total_mutations == 0:
+    proportions = np.zeros(len(signature_matrix['signature_names']), dtype=float)
+    return {
+      'signature_names': signature_matrix['signature_names'],
+      'signature_proportions': proportions,
+      'signature_mutations': proportions,
+      'error': (0.0, None),
+      'status': 'ok',
+    }
   active = context_cutoff_active_indices(signature_matrix, counts, context_cutoff)
   fit_matrix = subset_signature_matrix(signature_matrix, active)
   if mode == 'direct':
@@ -289,7 +303,9 @@ def read_inputs(signatures_path, counts_path, counts_column):
     with open(counts_path, 'r') as counts_fh:
       counts_data = mutational_signature.decompose.read_counts_vector(counts_fh, signature_matrix['contexts'], counts_column=counts_column, strict=False)
   counts = counts_data['counts']
-  validate_counts(counts)
+  if len(counts_data['seen_contexts']) == 0:
+    raise ValueError('no count contexts match signature definitions')
+  validate_counts(counts, require_positive=False)
   return signature_matrix, counts
 
 
@@ -354,7 +370,7 @@ def build_parser():
   parser.add_argument('--sample', required=True, help='sample identifier to include in output')
   parser.add_argument('--replicates', type=int, default=1000, help='number of bootstrap replicates')
   parser.add_argument('--perturbation', choices=('dirichlet-multinomial', 'multinomial', 'downsample'), default='dirichlet-multinomial', help='catalogue perturbation method')
-  parser.add_argument('--alpha', type=float, default=0.5, help='Dirichlet concentration added to observed counts')
+  parser.add_argument('--alpha', type=float, default=0.1, help='Dirichlet concentration added to observed counts')
   parser.add_argument('--fraction', type=float, help='fraction of mutations to sample without replacement in downsample mode')
   parser.add_argument('--mutation-count', type=int, help='number of mutations to sample without replacement in downsample mode')
   parser.add_argument('--seed', type=int, help='random number seed for reproducibility')
