@@ -1,0 +1,792 @@
+[
+  {
+    "channel": "A[Ins(C):R0]A",
+    "type": "Ins",
+    "example": "AA|C|AA"
+  },
+  {
+    "channel": "A[Ins(C):R0]A",
+    "type": "Ins",
+    "example": "TT|G|TT"
+  },
+  {
+    "channel": "A[Ins(C):R0]T",
+    "type": "Ins",
+    "example": "AA|C|TA"
+  },
+  {
+    "channel": "A[Ins(C):R0]T",
+    "type": "Ins",
+    "example": "TA|G|TT"
+  },
+  {
+    "channel": "Ins(C):R(0,3)",
+    "type": "Ins",
+    "example": "AA|C|CA"
+  },
+  {
+    "channel": "Ins(C):R(0,3)",
+    "type": "Ins",
+    "example": "AA|G|GGT"
+  },
+  {
+    "channel": "Ins(C):R(4,6)",
+    "type": "Ins",
+    "example": "AA|C|CCCCCTC"
+  },
+  {
+    "channel": "Ins(C):R(4,6)",
+    "type": "Ins",
+    "example": "TT|G|GGGGGGT"
+  },
+  {
+    "channel": "Ins(C):R(7,9)",
+    "type": "Ins",
+    "example": "AA|C|CCCCCCCTC"
+  },
+  {
+    "channel": "Ins(C):R(7,9)",
+    "type": "Ins",
+    "example": "TT|G|GGGGGGGGC"
+  },
+  {
+    "channel": "A[Ins(T):R(0,4)]A",
+    "type": "Ins",
+    "example": "AA|T|ATATA"
+  },
+  {
+    "channel": "A[Ins(T):R(0,4)]A",
+    "type": "Ins",
+    "example": "TT|A|ATTT"
+  },
+  {
+    "channel": "A[Ins(T):R(0,4)]C",
+    "type": "Ins",
+    "example": "TA|T|TTTC"
+  },
+  {
+    "channel": "A[Ins(T):R(0,4)]C",
+    "type": "Ins",
+    "example": "AG|A|AATC"
+  },
+  {
+    "channel": "A[Ins(T):R(0,4)]G",
+    "type": "Ins",
+    "example": "AA|T|TTTG"
+  },
+  {
+    "channel": "A[Ins(T):R(0,4)]G",
+    "type": "Ins",
+    "example": "GC|A|AAAT"
+  },
+  {
+    "channel": "C[Ins(T):R(0,4)]A",
+    "type": "Ins",
+    "example": "GC|T|TTTTA"
+  },
+  {
+    "channel": "C[Ins(T):R(0,4)]A",
+    "type": "Ins",
+    "example": "TT|A|AGTT"
+  },
+  {
+    "channel": "C[Ins(T):R(0,4)]C",
+    "type": "Ins",
+    "example": "CC|T|TTTCT"
+  },
+  {
+    "channel": "C[Ins(T):R(0,4)]C",
+    "type": "Ins",
+    "example": "AG|A|AAGC"
+  },
+  {
+    "channel": "C[Ins(T):R(0,4)]G",
+    "type": "Ins",
+    "example": "CC|T|TTTTG"
+  },
+  {
+    "channel": "C[Ins(T):R(0,4)]G",
+    "type": "Ins",
+    "example": "GC|A|AAAG"
+  },
+  {
+    "channel": "G[Ins(T):R(0,4)]A",
+    "type": "Ins",
+    "example": "GG|T|TTTTA"
+  },
+  {
+    "channel": "G[Ins(T):R(0,4)]A",
+    "type": "Ins",
+    "example": "TT|A|ACTT"
+  },
+  {
+    "channel": "G[Ins(T):R(0,4)]C",
+    "type": "Ins",
+    "example": "CG|T|TTTCT"
+  },
+  {
+    "channel": "G[Ins(T):R(0,4)]C",
+    "type": "Ins",
+    "example": "AG|A|AACC"
+  },
+  {
+    "channel": "G[Ins(T):R(0,4)]G",
+    "type": "Ins",
+    "example": "CG|T|TTTTG"
+  },
+  {
+    "channel": "G[Ins(T):R(0,4)]G",
+    "type": "Ins",
+    "example": "GC|A|AAAC"
+  },
+  {
+    "channel": "A[Ins(T):R(5,7)]A",
+    "type": "Ins",
+    "example": "TTTA|T|TTTTTTTAGA"
+  },
+  {
+    "channel": "A[Ins(T):R(5,7)]A",
+    "type": "Ins",
+    "example": "AAATT|A|AAAAAAATTC"
+  },
+  {
+    "channel": "A[Ins(T):R(5,7)]C",
+    "type": "Ins",
+    "example": "TTTA|T|TTTTTTTCGA"
+  },
+  {
+    "channel": "A[Ins(T):R(5,7)]C",
+    "type": "Ins",
+    "example": "AAATG|A|AAAAAAATTC"
+  },
+  {
+    "channel": "A[Ins(T):R(5,7)]G",
+    "type": "Ins",
+    "example": "TTTA|T|TTTTTTTGGA"
+  },
+  {
+    "channel": "A[Ins(T):R(5,7)]G",
+    "type": "Ins",
+    "example": "AAATC|A|AAAAAAATTC"
+  },
+  {
+    "channel": "C[Ins(T):R(5,7)]A",
+    "type": "Ins",
+    "example": "TAAC|T|TTTTTTAGA"
+  },
+  {
+    "channel": "C[Ins(T):R(5,7)]A",
+    "type": "Ins",
+    "example": "AACCT|A|AAAAAGGA"
+  },
+  {
+    "channel": "C[Ins(T):R(5,7)]C",
+    "type": "Ins",
+    "example": "TAAC|T|TTTTTTCGA"
+  },
+  {
+    "channel": "C[Ins(T):R(5,7)]C",
+    "type": "Ins",
+    "example": "AACCG|A|AAAAAGGA"
+  },
+  {
+    "channel": "C[Ins(T):R(5,7)]G",
+    "type": "Ins",
+    "example": "TAAC|T|TTTTTTGGA"
+  },
+  {
+    "channel": "C[Ins(T):R(5,7)]G",
+    "type": "Ins",
+    "example": "AACCC|A|AAAAAGGA"
+  },
+  {
+    "channel": "G[Ins(T):R(5,7)]A",
+    "type": "Ins",
+    "example": "GTAG|T|TTTTTATA"
+  },
+  {
+    "channel": "G[Ins(T):R(5,7)]A",
+    "type": "Ins",
+    "example": "CCCAT|A|AAAAAACT"
+  },
+  {
+    "channel": "G[Ins(T):R(5,7)]C",
+    "type": "Ins",
+    "example": "GTAG|T|TTTTTCTA"
+  },
+  {
+    "channel": "G[Ins(T):R(5,7)]C",
+    "type": "Ins",
+    "example": "CCCAG|A|AAAAAACT"
+  },
+  {
+    "channel": "G[Ins(T):R(5,7)]G",
+    "type": "Ins",
+    "example": "GTAG|T|TTTTTGTA"
+  },
+  {
+    "channel": "G[Ins(T):R(5,7)]G",
+    "type": "Ins",
+    "example": "CCCAC|A|AAAAAACT"
+  },
+  {
+    "channel": "A[Ins(T):R(8,9)]A",
+    "type": "Ins",
+    "example": "TTAA|T|TTTTTTTTACT"
+  },
+  {
+    "channel": "A[Ins(T):R(8,9)]A",
+    "type": "Ins",
+    "example": "AAATT|A|AAAAAAAAATTC"
+  },
+  {
+    "channel": "A[Ins(T):R(8,9)]C",
+    "type": "Ins",
+    "example": "TTAA|T|TTTTTTTTCCT"
+  },
+  {
+    "channel": "A[Ins(T):R(8,9)]C",
+    "type": "Ins",
+    "example": "AAATG|A|AAAAAAAAATTC"
+  },
+  {
+    "channel": "A[Ins(T):R(8,9)]G",
+    "type": "Ins",
+    "example": "TTAA|T|TTTTTTTTGCT"
+  },
+  {
+    "channel": "A[Ins(T):R(8,9)]G",
+    "type": "Ins",
+    "example": "AAATC|A|AAAAAAAAATTC"
+  },
+  {
+    "channel": "C[Ins(T):R(8,9)]A",
+    "type": "Ins",
+    "example": "TAAC|T|TTTTTTTTAGA"
+  },
+  {
+    "channel": "C[Ins(T):R(8,9)]A",
+    "type": "Ins",
+    "example": "TGGTT|A|AAAAAAAAAGGA"
+  },
+  {
+    "channel": "C[Ins(T):R(8,9)]C",
+    "type": "Ins",
+    "example": "TAAC|T|TTTTTTTTCGA"
+  },
+  {
+    "channel": "C[Ins(T):R(8,9)]C",
+    "type": "Ins",
+    "example": "TGGTG|A|AAAAAAAAAGGA"
+  },
+  {
+    "channel": "C[Ins(T):R(8,9)]G",
+    "type": "Ins",
+    "example": "TAAC|T|TTTTTTTTGGA"
+  },
+  {
+    "channel": "C[Ins(T):R(8,9)]G",
+    "type": "Ins",
+    "example": "TGGTC|A|AAAAAAAAAGGA"
+  },
+  {
+    "channel": "G[Ins(T):R(8,9)]A",
+    "type": "Ins",
+    "example": "ATAG|T|TTTTTTTTATA"
+  },
+  {
+    "channel": "G[Ins(T):R(8,9)]A",
+    "type": "Ins",
+    "example": "CCCAT|A|AAAAAAAACT"
+  },
+  {
+    "channel": "G[Ins(T):R(8,9)]C",
+    "type": "Ins",
+    "example": "ATAG|T|TTTTTTTTCTA"
+  },
+  {
+    "channel": "G[Ins(T):R(8,9)]C",
+    "type": "Ins",
+    "example": "CCCAG|A|AAAAAAAACT"
+  },
+  {
+    "channel": "G[Ins(T):R(8,9)]G",
+    "type": "Ins",
+    "example": "ATAG|T|TTTTTTTTGTA"
+  },
+  {
+    "channel": "G[Ins(T):R(8,9)]G",
+    "type": "Ins",
+    "example": "CCCAC|A|AAAAAAAACT"
+  },
+  {
+    "channel": "Ins(2,4):R0",
+    "type": "Ins",
+    "example": "ACAC|ACCA|CACAC"
+  },
+  {
+    "channel": "Ins(5,):R0",
+    "type": "Ins",
+    "example": "CTTTTC|TTTTCT|TTTTTTTTTTTTTTTT"
+  },
+  {
+    "channel": "Ins(2,4):R1",
+    "type": "Ins",
+    "example": "CTA|GGTG|GGTGGGCG"
+  },
+  {
+    "channel": "Ins(5,):R1",
+    "type": "Ins",
+    "example": "CGG|CTGACAGT|CTGACAGTCTCT"
+  },
+  {
+    "channel": "Ins(2,):R(2,4)",
+    "type": "Ins",
+    "example": "TTAC|AT|ATATATATTG"
+  },
+  {
+    "channel": "Ins(2,):R(5,9)",
+    "type": "Ins",
+    "example": "ACTT|GCA|GCAGCAGCAGCAGCATG"
+  },
+  {
+    "channel": "[Del(C):R1]A",
+    "type": "Del",
+    "example": "AA|C|AA"
+  },
+  {
+    "channel": "[Del(C):R1]A",
+    "type": "Del",
+    "example": "TT|G|TT"
+  },
+  {
+    "channel": "[Del(C):R1]T",
+    "type": "Del",
+    "example": "AA|C|TA"
+  },
+  {
+    "channel": "[Del(C):R1]T",
+    "type": "Del",
+    "example": "TA|G|TT"
+  },
+  {
+    "channel": "[Del(C):R2]A",
+    "type": "Del",
+    "example": "AA|C|CA"
+  },
+  {
+    "channel": "[Del(C):R2]A",
+    "type": "Del",
+    "example": "AT|G|GT"
+  },
+  {
+    "channel": "[Del(C):R2]T",
+    "type": "Del",
+    "example": "AA|C|CT"
+  },
+  {
+    "channel": "[Del(C):R2]T",
+    "type": "Del",
+    "example": "AA|G|GT"
+  },
+  {
+    "channel": "[Del(C):R3]A",
+    "type": "Del",
+    "example": "TA|C|CCAT"
+  },
+  {
+    "channel": "[Del(C):R3]A",
+    "type": "Del",
+    "example": "AT|G|GGT"
+  },
+  {
+    "channel": "[Del(C):R3]T",
+    "type": "Del",
+    "example": "TA|C|CCTT"
+  },
+  {
+    "channel": "[Del(C):R3]T",
+    "type": "Del",
+    "example": "AA|G|GGT"
+  },
+  {
+    "channel": "[Del(C):R(4,5)]A",
+    "type": "Del",
+    "example": "GA|C|CCCCAC"
+  },
+  {
+    "channel": "[Del(C):R(4,5)]A",
+    "type": "Del",
+    "example": "AT|G|GGGA"
+  },
+  {
+    "channel": "[Del(C):R(4,5)]T",
+    "type": "Del",
+    "example": "GA|C|CCCCTC"
+  },
+  {
+    "channel": "[Del(C):R(4,5)]T",
+    "type": "Del",
+    "example": "AA|G|GGGA"
+  },
+  {
+    "channel": "[Del(C):R(1,5)]G",
+    "type": "Del",
+    "example": "CA|C|GG"
+  },
+  {
+    "channel": "[Del(C):R(1,5)]G",
+    "type": "Del",
+    "example": "GC|G|GGGGAA"
+  },
+  {
+    "channel": "Del(C):R(6,9)",
+    "type": "Del",
+    "example": "CT|C|CCCCCCCA"
+  },
+  {
+    "channel": "Del(C):R(6,9)",
+    "type": "Del",
+    "example": "GA|G|GGGGGC"
+  },
+  {
+    "channel": "A[Del(T):R(1,4)]A",
+    "type": "Del",
+    "example": "AA|T|ATATA"
+  },
+  {
+    "channel": "A[Del(T):R(1,4)]A",
+    "type": "Del",
+    "example": "TT|A|ATTT"
+  },
+  {
+    "channel": "A[Del(T):R(1,4)]C",
+    "type": "Del",
+    "example": "TA|T|TTTC"
+  },
+  {
+    "channel": "A[Del(T):R(1,4)]C",
+    "type": "Del",
+    "example": "AG|A|AATC"
+  },
+  {
+    "channel": "A[Del(T):R(1,4)]G",
+    "type": "Del",
+    "example": "AA|T|TTTG"
+  },
+  {
+    "channel": "A[Del(T):R(1,4)]G",
+    "type": "Del",
+    "example": "GC|A|AAAT"
+  },
+  {
+    "channel": "C[Del(T):R(1,4)]A",
+    "type": "Del",
+    "example": "GC|T|TTTA"
+  },
+  {
+    "channel": "C[Del(T):R(1,4)]A",
+    "type": "Del",
+    "example": "TT|A|AGTT"
+  },
+  {
+    "channel": "C[Del(T):R(1,4)]C",
+    "type": "Del",
+    "example": "CC|T|TTTCT"
+  },
+  {
+    "channel": "C[Del(T):R(1,4)]C",
+    "type": "Del",
+    "example": "AG|A|AAGC"
+  },
+  {
+    "channel": "C[Del(T):R(1,4)]G",
+    "type": "Del",
+    "example": "CC|T|TTTG"
+  },
+  {
+    "channel": "C[Del(T):R(1,4)]G",
+    "type": "Del",
+    "example": "GC|A|AAAG"
+  },
+  {
+    "channel": "G[Del(T):R(1,4)]A",
+    "type": "Del",
+    "example": "GG|T|TTTA"
+  },
+  {
+    "channel": "G[Del(T):R(1,4)]A",
+    "type": "Del",
+    "example": "TT|A|ACTT"
+  },
+  {
+    "channel": "G[Del(T):R(1,4)]C",
+    "type": "Del",
+    "example": "CG|T|TTTCT"
+  },
+  {
+    "channel": "G[Del(T):R(1,4)]C",
+    "type": "Del",
+    "example": "AG|A|AACC"
+  },
+  {
+    "channel": "G[Del(T):R(1,4)]G",
+    "type": "Del",
+    "example": "CG|T|TTTG"
+  },
+  {
+    "channel": "G[Del(T):R(1,4)]G",
+    "type": "Del",
+    "example": "GC|A|AAAC"
+  },
+  {
+    "channel": "A[Del(T):R(5,7)]A",
+    "type": "Del",
+    "example": "TTTA|T|TTTTTTAGA"
+  },
+  {
+    "channel": "A[Del(T):R(5,7)]A",
+    "type": "Del",
+    "example": "AAATT|A|AAAATTC"
+  },
+  {
+    "channel": "A[Del(T):R(5,7)]C",
+    "type": "Del",
+    "example": "TTTA|T|TTTTTCGA"
+  },
+  {
+    "channel": "A[Del(T):R(5,7)]C",
+    "type": "Del",
+    "example": "AAATG|A|AAAAATTC"
+  },
+  {
+    "channel": "A[Del(T):R(5,7)]G",
+    "type": "Del",
+    "example": "TTTA|T|TTTTGGA"
+  },
+  {
+    "channel": "A[Del(T):R(5,7)]G",
+    "type": "Del",
+    "example": "AAATC|A|AAAAAATTC"
+  },
+  {
+    "channel": "C[Del(T):R(5,7)]A",
+    "type": "Del",
+    "example": "TAAC|T|TTTTTTAGA"
+  },
+  {
+    "channel": "C[Del(T):R(5,7)]A",
+    "type": "Del",
+    "example": "AACCT|A|AAAAGGA"
+  },
+  {
+    "channel": "C[Del(T):R(5,7)]C",
+    "type": "Del",
+    "example": "TAAC|T|TTTTTCGA"
+  },
+  {
+    "channel": "C[Del(T):R(5,7)]C",
+    "type": "Del",
+    "example": "AACCG|A|AAAAAGGA"
+  },
+  {
+    "channel": "C[Del(T):R(5,7)]G",
+    "type": "Del",
+    "example": "TAAC|T|TTTTGGA"
+  },
+  {
+    "channel": "C[Del(T):R(5,7)]G",
+    "type": "Del",
+    "example": "AACCC|A|AAAAAAGGA"
+  },
+  {
+    "channel": "G[Del(T):R(5,7)]A",
+    "type": "Del",
+    "example": "GTAG|T|TTTTTTATA"
+  },
+  {
+    "channel": "G[Del(T):R(5,7)]A",
+    "type": "Del",
+    "example": "CCCAT|A|AAAACT"
+  },
+  {
+    "channel": "G[Del(T):R(5,7)]C",
+    "type": "Del",
+    "example": "GTAG|T|TTTTTCTA"
+  },
+  {
+    "channel": "G[Del(T):R(5,7)]C",
+    "type": "Del",
+    "example": "CCCAG|A|AAAAACT"
+  },
+  {
+    "channel": "G[Del(T):R(5,7)]G",
+    "type": "Del",
+    "example": "GTAG|T|TTTTGTA"
+  },
+  {
+    "channel": "G[Del(T):R(5,7)]G",
+    "type": "Del",
+    "example": "CCCAC|A|AAAAAACT"
+  },
+  {
+    "channel": "A[Del(T):R(8,9)]A",
+    "type": "Del",
+    "example": "TTAA|T|TTTTTTTACT"
+  },
+  {
+    "channel": "A[Del(T):R(8,9)]A",
+    "type": "Del",
+    "example": "AAATT|A|AAAAAAAATTC"
+  },
+  {
+    "channel": "A[Del(T):R(8,9)]C",
+    "type": "Del",
+    "example": "TTAA|T|TTTTTTTTCCT"
+  },
+  {
+    "channel": "A[Del(T):R(8,9)]C",
+    "type": "Del",
+    "example": "AAATG|A|AAAAAAAATTC"
+  },
+  {
+    "channel": "A[Del(T):R(8,9)]G",
+    "type": "Del",
+    "example": "TTAA|T|TTTTTTTGCT"
+  },
+  {
+    "channel": "A[Del(T):R(8,9)]G",
+    "type": "Del",
+    "example": "AAATC|A|AAAAAAAATTC"
+  },
+  {
+    "channel": "C[Del(T):R(8,9)]A",
+    "type": "Del",
+    "example": "TAAC|T|TTTTTTTTAGA"
+  },
+  {
+    "channel": "C[Del(T):R(8,9)]A",
+    "type": "Del",
+    "example": "TGGTT|A|AAAAAAAAGGA"
+  },
+  {
+    "channel": "C[Del(T):R(8,9)]C",
+    "type": "Del",
+    "example": "TAAC|T|TTTTTTTCGA"
+  },
+  {
+    "channel": "C[Del(T):R(8,9)]C",
+    "type": "Del",
+    "example": "TGGTG|A|AAAAAAAAGGA"
+  },
+  {
+    "channel": "C[Del(T):R(8,9)]G",
+    "type": "Del",
+    "example": "TAAC|T|TTTTTTTTGGA"
+  },
+  {
+    "channel": "C[Del(T):R(8,9)]G",
+    "type": "Del",
+    "example": "TGGTC|A|AAAAAAAAGGA"
+  },
+  {
+    "channel": "G[Del(T):R(8,9)]A",
+    "type": "Del",
+    "example": "ATAG|T|TTTTTTTATA"
+  },
+  {
+    "channel": "G[Del(T):R(8,9)]A",
+    "type": "Del",
+    "example": "CCCAT|A|AAAAAAAACT"
+  },
+  {
+    "channel": "G[Del(T):R(8,9)]C",
+    "type": "Del",
+    "example": "ATAG|T|TTTTTTTTCTA"
+  },
+  {
+    "channel": "G[Del(T):R(8,9)]C",
+    "type": "Del",
+    "example": "CCCAG|A|AAAAAAAACT"
+  },
+  {
+    "channel": "G[Del(T):R(8,9)]G",
+    "type": "Del",
+    "example": "ATAG|T|TTTTTTTGTA"
+  },
+  {
+    "channel": "G[Del(T):R(8,9)]G",
+    "type": "Del",
+    "example": "CCCAC|A|AAAAAAAACT"
+  },
+  {
+    "channel": "Del(2,4):R1",
+    "type": "Del",
+    "example": "AAC|TAG|GGGTGTG"
+  },
+  {
+    "channel": "Del(5,):R1",
+    "type": "Del",
+    "example": "AAC|AATTAGCT|GGGTGTG"
+  },
+  {
+    "channel": "Del(2,8):U(1,2):R(2,4)",
+    "type": "Del",
+    "example": "TTAC|AT|ATATATTG"
+  },
+  {
+    "channel": "Del(2,):U(1,2):R(5,9)",
+    "type": "Del",
+    "example": "ACTT|CACA|CACACACATG"
+  },
+  {
+    "channel": "Del(3,):U(3,):R2",
+    "type": "Del",
+    "example": "ACAC|TCT|TCTTTT"
+  },
+  {
+    "channel": "Del(3,):U(3,):R(3,9)",
+    "type": "Del",
+    "example": "AGAG|AGAGGGAA|AGAGGGAAAGAGGGAAAGAGGGAGG"
+  },
+  {
+    "channel": "Del(2,5):M1",
+    "type": "Del",
+    "example": "GTGTGT|GTGG|GAGACAG"
+  },
+  {
+    "channel": "Del(3,5):M2",
+    "type": "Del",
+    "example": "GTGTGT|GTGG|GTCACAG"
+  },
+  {
+    "channel": "Del(4,5):M(3,4)",
+    "type": "Del",
+    "example": "GTGTGT|GTCGA|GTCACAG"
+  },
+  {
+    "channel": "Del(6,):M1",
+    "type": "Del",
+    "example": "GTGTGT|GTCGCGTA|GATGCGTAACAG"
+  },
+  {
+    "channel": "Del(6,):M2",
+    "type": "Del",
+    "example": "GTGTGT|GTCGCGTA|GTTGCGTAACAG"
+  },
+  {
+    "channel": "Del(6,):M3",
+    "type": "Del",
+    "example": "GTGTGT|GTCGCGTA|GTCATGCGTAACAG"
+  },
+  {
+    "channel": "Del(6,):M(4,)",
+    "type": "Del",
+    "example": "GTGTGT|GTCGCGTA|GTCGCTGCGTAACAG"
+  },
+  {
+    "channel": "Complex",
+    "type": "Complex",
+    "example": "TGAGA|ATTCACCTA > CTCCACCT|AA"
+  }
+]

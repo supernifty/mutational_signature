@@ -8,6 +8,7 @@ import collections
 import csv
 import gzip
 import logging
+import json
 import sys
 
 import cyvcf2
@@ -128,7 +129,10 @@ def surrounding(variant, sequence, chroms):
   return fragment
 
 def vcf_writer(out):
+  headers = []
   def write_header(vcf_in):
+    for d in headers:
+      vcf_in.add_info_to_header(d)
     out.write(vcf_in.raw_header)
 
   def write_variant(variant, sig_context, surrounding_context, tx_strand, sequence_name, best_sig, ctx_totals):
@@ -144,7 +148,7 @@ def vcf_writer(out):
     out.write(str(variant))
 
   def add_to_header(d):
-    vcf_in.add_info_to_header(d)
+    headers.append(d)
 
   return {'write_header': write_header, 'write_variant': write_variant, 'add_to_header': add_to_header}
 
@@ -186,7 +190,7 @@ def read_transcripts(transcripts):
   logging.info('reading %s: done with %i exon bases and %i tx bases', transcripts, bases, txbases)
   return txtree, tree
 
-def annotate(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, sequence=0, plot=None, transcripts_fn=None, sequence_name=None, signatures=None, signatures_as_paths=False):
+def annotate(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, sequence=0, plot=None, transcripts_fn=None, sequence_name=None, signatures=None, signatures_as_paths=False, indel_taxonomy="cosmic83"):
   logging.info('processing...')
 
   if chroms is None:
@@ -199,19 +203,28 @@ def annotate(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, sequ
   next_chrom = None
   filtered = 0
 
+  if indel_taxonomy not in ('cosmic83', 'koh2025-89'):
+    raise ValueError('unknown indel taxonomy')
+  qc = None
+  if indel_taxonomy == 'koh2025-89':
+    from mutational_signature import indel89
+    qc = indel89.new_qc(getattr(genome_fh, 'name', None))
+    out['add_to_header']({'ID': 'sig_context_ind89', 'Description': 'Koh 2025 89-channel context; percent-encoded UTF-8, decode with urllib.parse.unquote', 'Type': 'String', 'Number': '1'})
+    out['add_to_header']({'ID': 'ind89_rejection', 'Description': 'Reason variant is excluded from koh2025-highspecific', 'Type': 'String', 'Number': '1'})
   #vcf_in = cyvcf2.VCF(vcf)
   out['add_to_header']({'ID': 'sig_context', 'Description': 'mutational signature trinucleotide context', 'Type':'Character', 'Number': '1'})
   out['add_to_header']({'ID': 'best_sig', 'Description': 'signature most likely associated with this context', 'Type':'Character', 'Number': '1'})
   out['add_to_header']({'ID': 'best_sig_likelihood', 'Description': 'likelihood of best signature associated with this context', 'Type':'Character', 'Number': '1'})
   if sequence > 0:
     out['add_to_header']({'ID': sequence_name, 'Description': 'reference sequence surrounding variant', 'Type':'Character', 'Number': '1'})
-  out['write_header'](vcf_in)
 
   if transcripts_fn is not None:
     transcripts, exons = read_transcripts(transcripts_fn)
     out['add_to_header']({'ID': 'tx_strand', 'Description': 'which transcript if any is the variant on', 'Type':'Character', 'Number': '1'})
   else:
     transcripts, exons = (None, None)
+
+  out['write_header'](vcf_in)
 
   best_sig = {} # ctx -> (signame prop) (with highest prop)
   ctx_totals = collections.defaultdict(float)
@@ -240,11 +253,30 @@ def annotate(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, sequ
       next_chrom = update_chroms(chrom, chroms, genome_fh, next_chrom)
       chroms_seen.add(chrom)
 
+    if qc is not None:
+      qc['input_records'] += 1
     if variant_filter is not None and not variant_filter(vcf_in, variant):
+      if qc is not None:
+        qc['filtered_records'] += 1
       filtered += 1
       continue
 
-    sig_context = context(variant, chroms)
+    if qc is not None:
+      if not hasattr(variant, 'INFO'):
+        raise ValueError('ID89 annotation requires VCF records; MAF is unsupported')
+      result89 = indel89.classify_variant(variant, chroms)
+      indel89.record_result(qc, result89)
+      # Replace only these dedicated annotations, preserving legacy INFO fields.
+      for key in ('sig_context_ind89', 'ind89_rejection'):
+        if variant.INFO.get(key) is not None:
+          del variant.INFO[key]
+      if result89.channel:
+        variant.INFO['sig_context_ind89'] = indel89.encode_channel(result89.channel)
+      elif result89.reason != 'not_indel':
+        variant.INFO['ind89_rejection'] = result89.reason
+      sig_context = context(variant, chroms) if (result89.reason == 'not_indel' and len(variant.REF) == 1) else None
+    else:
+      sig_context = context(variant, chroms)
     surrounding_context = surrounding(variant, sequence, chroms)
 
     # determine transcript if relevant
@@ -268,6 +300,7 @@ def annotate(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, sequ
       logging.debug('processed %i lines...', line + 1)
     
   logging.info('processing: filtered %i of %i. done', filtered, line)
+  return qc
 
 # accept colnames of the form Variant/1
 def maf_value(colname, row):
@@ -336,6 +369,8 @@ if __name__ == '__main__':
   parser.add_argument('--sequence', required=False, default=4, type=int, help='surrounding sequence in each direction to annotate, 0 to skip')
   parser.add_argument('--sequence_name', required=False, default='surrounding', help='surrounding sequence field name')
   parser.add_argument('--vcf', required=True, help='vcf')
+  parser.add_argument('--indel-taxonomy', choices=('cosmic83', 'koh2025-89'), default='cosmic83')
+  parser.add_argument('--indel-qc', help='ID89 annotation QC JSON')
   parser.add_argument('--is_maf', action='store_true', help='vcf is a maf')
   parser.add_argument('--maf_chrom_column', required=False, default='Chromosome', help='maf chrom column name')
   parser.add_argument('--maf_pos_column', required=False, default='Start_Position', help='maf pos column name')
@@ -352,11 +387,20 @@ if __name__ == '__main__':
   else:
     logging.basicConfig(format='%(asctime)s %(levelname)s %(message)s', level=logging.INFO)
 
+  if args.indel_taxonomy == 'koh2025-89' and args.is_maf:
+    parser.error('ID89 MAF annotation requires conversion to normalized VCF')
+  if args.indel_qc and args.indel_taxonomy != 'koh2025-89':
+    parser.error('--indel-qc requires ID89')
   if args.is_maf:
     vcf_in = maf_to_vcf(args.vcf, args.maf_chrom_column, args.maf_pos_column, args.maf_ref_column, args.maf_alt_column)
     writer = csv.DictWriter(sys.stdout, delimiter='\t', fieldnames=vcf_in['tsv_reader'].fieldnames + ['sig_context', 'best_sig', 'best_sig_likelihood', args.sequence_name, 'tx_strand'])
     vcf_out = maf_writer(writer)
-    annotate(open(args.genome, 'r'), vcf_in['maf_reader'], vcf_out, sequence=args.sequence, plot=args.plot, transcripts_fn=args.transcripts, sequence_name=args.sequence_name, signatures=args.signatures, signatures_as_paths=args.signatures_as_paths)
+    annotate(open(args.genome, 'r'), vcf_in['maf_reader'], vcf_out, sequence=args.sequence, plot=args.plot, transcripts_fn=args.transcripts, sequence_name=args.sequence_name, signatures=args.signatures, signatures_as_paths=args.signatures_as_paths, indel_taxonomy=args.indel_taxonomy)
   else:
     vcf_in = cyvcf2.VCF(args.vcf)
-    annotate(open(args.genome, 'r'), vcf_in, vcf_writer(sys.stdout), sequence=args.sequence, plot=args.plot, transcripts_fn=args.transcripts, sequence_name=args.sequence_name, signatures=args.signatures, signatures_as_paths=args.signatures_as_paths)
+    qc = annotate(open(args.genome, 'r'), vcf_in, vcf_writer(sys.stdout), sequence=args.sequence, plot=args.plot, transcripts_fn=args.transcripts, sequence_name=args.sequence_name, signatures=args.signatures, signatures_as_paths=args.signatures_as_paths, indel_taxonomy=args.indel_taxonomy)
+
+  if args.indel_qc:
+    with open(args.indel_qc, 'w') as f:
+      json.dump(qc, f, indent=2)
+      f.write('\n')

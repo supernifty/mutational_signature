@@ -210,47 +210,12 @@ python -m build
 
 See [`LICENSE.md`](LICENSE.md).
 
-## Validated ID83/SBS/DBS counting
+## Koh 2025 89-channel indel signatures
 
-The legacy counter now validates REF against the supplied reference, trims
-common allele sequence and left-normalizes pure insertions/deletions internally.
-Repeat classification precedes microhomology, which uses the longest matching
-flank rather than their sum. Every emitted indel context must belong to ID83.
-Contig-end events are bounds checked. Multi-base substitutions with two changed
-bases are counted directly as DBSs, with the same constituent SBS counts as two
-split SNVs. SBSs and DBSs use independent strand normalization. Pairing uses
-only validated eligible preceding SNVs; multi-output filters have independent
-pairing state. Adjacent-SNV DBSs remain unphased candidates. Inputs must be
-coordinate sorted within chromosomes; unsorted inputs now raise an error.
-
-`--count-qc sample.qc.json` writes record-level accepted, normalized, filtered,
-ignored and rejected counters. Repetitive rejection warnings are capped at ten
-per reason per single-output count invocation; the QC counters remain complete.
-Multi-allelic records require decomposition; symbolic alleles, reference
-mismatches, complex length-changing replacements and substitutions longer than
-two changed bases are explicitly rejected with reasons rather than silently
-simplified. Missing SBS flanks are counted in QC without discarding a valid DBS.
-Duplicate input records and alternate representations supplied together are not
-automatically deduplicated. Counts preserve the existing convention that split
-SNVs contributing to DBSs also contribute to SBS counts; combined-table
-Probability is across the combined event counts, not a class-specific exposure.
-
-This changes historical counts/strand outputs in affected cases. Recount from
-mutation-level inputs and regenerate affected fits; do not reuse old results.
-
-```bash
-uv run pytest tests/test_count_repairs.py
-```
-
-### Alternate-contig sorting guard correction
-
-Contig normalization strips only a leading `chr` prefix, normalizes case and
-maps MT to M. It preserves underscores and version suffixes: distinct GL/random
-contigs must not collapse to a common `RANDOM` key. Contigs excluded by the
-existing `SKIP_ALT_CHROM` / `SKIP_M` policies are skipped before coordinate-order
-validation and reset DBS pairing state. Single- and multi-output counters record
-their skipped-contig totals in QC. Retained contigs remain subject to the sorted
-input requirement. This corrects the false `coordinate sorted ... RANDOM` error.
+Opt-in counting, annotation, 37 consensus references, experimental-profile comparisons,
+fitting and plots are available with `--indel-taxonomy koh2025-89`.
+See [the ID89 guide](docs/indel89.md) for normalization, filtering, QC,
+commands, interpretation and verification against the authors' R code.
 
 ## Single-base indel strand counts (ID83)
 
@@ -335,3 +300,45 @@ uv run pytest tests/test_variant_column.py tests/test_indel_strands.py
 The unused top-level `indel89_channels` import has been removed from `count.py`.
 Standard SBS/DBS/ID83 counting does not require ID89 modules; those modules are
 loaded only when ID89 counting is explicitly selected.
+
+## Validated ID83/SBS/DBS counting
+
+The legacy counter now validates REF against the supplied reference, trims
+common allele sequence and left-normalizes pure insertions/deletions internally.
+Repeat classification precedes microhomology, which uses the longest matching
+flank rather than their sum. Every emitted indel context must belong to ID83.
+Contig-end events are bounds checked. Multi-base substitutions with two changed
+bases are counted directly as DBSs, with the same constituent SBS counts as two
+split SNVs. SBSs and DBSs use independent strand normalization. Pairing uses
+only validated eligible preceding SNVs; multi-output filters have independent
+pairing state. Adjacent-SNV DBSs remain unphased candidates. Inputs must be
+coordinate sorted within chromosomes; unsorted inputs now raise an error.
+
+`--count-qc sample.qc.json` writes record-level accepted, normalized, filtered,
+ignored and rejected counters. Repetitive rejection warnings are capped at ten
+per reason per single-output count invocation; the QC counters remain complete.
+Multi-allelic records require decomposition; symbolic alleles, reference
+mismatches, complex length-changing replacements and substitutions longer than
+two changed bases are explicitly rejected with reasons rather than silently
+simplified. Missing SBS flanks are counted in QC without discarding a valid DBS.
+Duplicate input records and alternate representations supplied together are not
+automatically deduplicated. Counts preserve the existing convention that split
+SNVs contributing to DBSs also contribute to SBS counts; combined-table
+Probability is across the combined event counts, not a class-specific exposure.
+
+This changes historical counts/strand outputs in affected cases. Recount from
+mutation-level inputs and regenerate affected fits; do not reuse old results.
+
+```bash
+uv run pytest tests/test_count_repairs.py tests/test_indel_strands.py tests/test_variant_column.py
+```
+
+### Alternate-contig sorting guard correction
+
+Contig normalization strips only a leading `chr` prefix, normalizes case and
+maps MT to M. It preserves underscores and version suffixes: distinct GL/random
+contigs must not collapse to a common `RANDOM` key. Contigs excluded by the
+existing `SKIP_ALT_CHROM` / `SKIP_M` policies are skipped before coordinate-order
+validation and reset DBS pairing state. Single- and multi-output counters record
+their skipped-contig totals in QC. Retained contigs remain subject to the sorted
+input requirement. This corrects the false `coordinate sorted ... RANDOM` error.

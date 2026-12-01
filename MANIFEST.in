@@ -3,3 +3,7 @@ include README.md
 recursive-include docs *.md
 recursive-include example *
 recursive-include tests *.py
+
+recursive-include tests/fixtures/indel89 *.json *.gz
+recursive-include scripts *.R *.py
+recursive-include specs *.md

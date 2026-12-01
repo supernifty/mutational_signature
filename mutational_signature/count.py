@@ -234,7 +234,25 @@ def single_base_indel_strand(variant, alt, regions):
   return COMP_TX[strand] if sequence in ('A', 'G') else strand
 
 
-def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts=None, exons=None, tx_counts=None, mer=3, weight=None, event_qc=None):
+def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_indels, transcripts=None, exons=None, tx_counts=None, mer=3, weight=None, indel_taxonomy="cosmic83", indel_qc=None, event_qc=None):
+  if indel_taxonomy == 'koh2025-89':
+    from mutational_signature import indel89
+    if not (indels or just_indels):
+      raise ValueError('ID89 requires indels or just_indels')
+    result = indel89.classify_variant(variant, chroms)
+    value = 1 if weight is None else variant.INFO.get(weight)
+    if value is None or not isinstance(value, (int, float)):
+      raise ValueError('mutation weight must be a finite nonnegative number')
+    qc = indel_qc if indel_qc is not None else indel89.new_qc()
+    indel89.record_result(qc, result, value)
+    if result.channel:
+      counts[result.channel] += value
+    if result.reason == 'not_indel' and not just_indels and len(variant.REF) == 1 and len(variant.ALT) == 1:
+      return update_counts(counts, variant, last_variant, chroms, doublets, False, False,
+                           transcripts, exons, tx_counts, mer, weight)
+    return
+  if indel_taxonomy != 'cosmic83':
+    raise ValueError('unknown indel taxonomy')
   def tally(key, amount=1):
     if event_qc is not None:
       event_qc[key] = event_qc.get(key, 0) + amount
@@ -332,7 +350,18 @@ def update_counts(counts, variant, last_variant, chroms, doublets, indels, just_
       add_doublet(previous.REF + ref + '>' + previous.ALT[0] + alt, previous.POS - 1)
   return current
 
-def multi_count(genome_fh, vcf_in, outs=None, chroms=None, variant_filters=None, doublets=False, indels=False, just_indels=False, mer=3, weight=None):
+def multi_count(genome_fh, vcf_in, outs=None, chroms=None, variant_filters=None, doublets=False, indels=False, just_indels=False, mer=3, weight=None, indel_taxonomy="cosmic83"):
+  if indel_taxonomy == "koh2025-89":
+    if not (indels or just_indels):
+      raise ValueError("ID89 requires indels or just_indels")
+    from mutational_signature.indel89_count import count_variants
+    if outs is None:
+      outs = [None] * (len(variant_filters) if variant_filters else 1)
+    if variant_filters is not None and len(variant_filters) != len(outs):
+      raise ValueError('one output is required per variant filter')
+    return count_variants(genome_fh, vcf_in, outs, chroms, variant_filters, doublets, just_indels, mer=mer, weight=weight)
+  if indel_taxonomy != "cosmic83":
+    raise ValueError("unknown indel taxonomy")
   logging.info('multi_count with %i filters...', len(variant_filters))
 
   if chroms is None:
@@ -447,10 +476,20 @@ def read_transcripts(transcripts):
   logging.info('reading %s: done with %i exon bases and %i tx bases', transcripts, bases, txbases)
   return txtree, tree
 
-def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublets=False, indels=False, just_indels=False, transcripts_fn=None, mer=3, weight=None, extended=None):
+def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublets=False, indels=False, just_indels=False, transcripts_fn=None, mer=3, weight=None, extended=None, indel_taxonomy="cosmic83"):
   '''
     extended not used
   '''
+  if indel_taxonomy == 'koh2025-89':
+    if not (indels or just_indels):
+      raise ValueError('ID89 requires indels or just_indels')
+    from mutational_signature.indel89_count import count_variants
+    result = count_variants(genome_fh, vcf_in, [out], chroms, [variant_filter],
+                            doublets, just_indels, transcripts_fn, mer, weight)
+    return dict(chroms=result['chroms'], counts=result['all_counts'][0],
+                total=result['all_totals'][0], qc=result['all_qc'][0])
+  if indel_taxonomy != 'cosmic83':
+    raise ValueError('unknown indel taxonomy')
   logging.info('processing vcf...')
 
   if chroms is None:
@@ -627,6 +666,8 @@ if __name__ == '__main__':
                             action='store_const', const=None,
                             help='read MAF/TSV without a filter column; leave filter status unset')
   parser.add_argument('--doublets', action='store_true', help='count doublets')
+  parser.add_argument('--indel-taxonomy', choices=('cosmic83', 'koh2025-89'), default='cosmic83')
+  parser.add_argument('--indel-qc', help='ID89 QC JSON; use {index} for multiple inputs')
   parser.add_argument('--indels', action='store_true', help='count indels')
   parser.add_argument('--just_indels', action='store_true', help='count only indels')
   parser.add_argument('--transcripts', required=False, help='refseq transcript file')
@@ -641,8 +682,21 @@ if __name__ == '__main__':
   else:
     logging.basicConfig(format='%(asctime)s %(levelname)s %(message)s', level=logging.INFO)
 
+  if args.indel_taxonomy == 'koh2025-89':
+    if args.maf_sample is not None:
+      parser.error('ID89 MAF input is not yet supported; convert to normalized VCF')
+    if not (args.indels or args.just_indels):
+      parser.error('ID89 requires --indels or --just_indels')
+    if args.transcripts:
+      parser.error('ID89 transcript counts are not supported; use a separate SBS run')
+  elif args.indel_qc:
+    parser.error('--indel-qc requires --indel-taxonomy koh2025-89')
+  if args.indel_qc and len(args.vcf) > 1 and '{index}' not in args.indel_qc:
+    parser.error('--indel-qc needs {index} when counting multiple files')
   if args.out is not None and len(args.out) != len(args.vcf):
     parser.error('provide one --out path per --vcf input')
+  if args.indel_taxonomy == 'koh2025-89' and len(args.vcf) > 1 and args.out is None:
+    parser.error('multiple ID89 inputs require separate --out paths')
   if args.count_qc and len(args.vcf) > 1 and '{index}' not in args.count_qc:
     parser.error('--count-qc needs {index} for multiple inputs')
   chroms = None
@@ -658,11 +712,16 @@ if __name__ == '__main__':
       out = open(args.out[idx], 'w')
       out_fn = args.out[idx]
     logging.info('processing %i of %i: %s -> %s...', idx, len(args.vcf), v, out_fn)
-    result = count(genome_fh=open(args.genome, 'r'), vcf_in=vcf_in, out=out, chroms=chroms, doublets=args.doublets, indels=args.indels, just_indels=args.just_indels, transcripts_fn=args.transcripts, mer=args.mer, weight=args.weight_field, extended=args.extended)
+    result = count(genome_fh=open(args.genome, 'r'), vcf_in=vcf_in, out=out, chroms=chroms, doublets=args.doublets, indels=args.indels, just_indels=args.just_indels, transcripts_fn=args.transcripts, mer=args.mer, weight=args.weight_field, extended=args.extended, indel_taxonomy=args.indel_taxonomy)
     if args.count_qc:
       with open(args.count_qc.format(index=idx + 1), 'w') as fh:
         json.dump(result.get('qc', {}), fh, indent=2)
         fh.write('\n')
+    if args.indel_qc:
+      result['qc']['input'] = v
+      with open(args.indel_qc.format(index=idx + 1), 'w') as qc_out:
+        json.dump(result['qc'], qc_out, indent=2)
+        qc_out.write('\n')
     if out is not sys.stdout:
       out.close()
     chroms = result['chroms']

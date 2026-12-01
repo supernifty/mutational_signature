@@ -34,6 +34,14 @@ DBS_CONTEXTS = (
 )
 
 def plot(counts, target, style='sbs', name=None, dpi=72, title=None, normalize=False, fontsize=8, width=10, height=4, title_fontsize=10, ylim=None):
+  if style == 'ind89':
+    import csv
+    from mutational_signature.indel89_fit import read_counts
+    values = read_counts(counts)
+    if normalize and values.sum():
+      values = values / values.sum()
+    return plot_signature_ind89(values, target, dpi=dpi, title=title or name,
+                                normalized=normalize, ylim=ylim)
   logging.info('reading from stdin...')
   first = True
   vals = {}
@@ -270,11 +278,35 @@ def plot_signature_ids(vals, target, name=None, fontsize=14, figure_width=6, fig
   logging.debug('saving %s: done', target)
   plt.close()
  
+def plot_signature_ind89(values, target, dpi=120, title=None, normalized=False, ylim=None):
+  from mutational_signature.indel89_channels import CHANNELS
+  # Separate panels preserve legibility of the exact labels without dropping
+  # zero channels. The order within each panel is the canonical R order.
+  groups = [('1 bp insertions', range(0, 32)), ('1 bp deletions', range(38, 75)),
+            ('≥2 bp insertions', range(32, 38)), ('≥2 bp repeat / nonrepeat deletions', range(75, 81)),
+            ('Microhomology deletions', range(81, 88)), ('Complex', range(88, 89))]
+  colors = ['#4477aa', '#cc6677', '#228833', '#aa3377', '#ee9933', '#777777']
+  fig, axes = plt.subplots(3, 2, figsize=(18, 13))
+  for ax, (label, indexes), color in zip(axes.flat, groups, colors):
+    indexes = list(indexes)
+    ax.bar(range(len(indexes)), [values[i] for i in indexes], color=color)
+    ax.set_xticks(range(len(indexes)))
+    ax.set_xticklabels([CHANNELS[i] for i in indexes], rotation=90, fontsize=7)
+    ax.set_title(label, fontsize=11)
+    ax.set_ylabel('Fraction of accepted indels' if normalized else 'Count')
+    ax.set_ylim(0, ylim if ylim is not None else max(1e-12, max(values) * 1.1) if max(values) else 1)
+    ax.spines[['top', 'right']].set_visible(False)
+  fig.suptitle(title or 'Koh 2025 · 89-channel InDel spectrum', fontsize=16)
+  fig.tight_layout(rect=(0, 0, 1, 0.97))
+  fig.savefig(target, dpi=dpi)
+  plt.close(fig)
+
+
 if __name__ == '__main__':
   parser = argparse.ArgumentParser(description='Plot SBS, DBS, or indel context counts from stdin')
   parser.add_argument('--verbose', action='store_true', help='more logging')
   parser.add_argument('--normalize', action='store_true', help='normalize counts')
-  parser.add_argument('--type', required=False, default='sbs', choices=('sbs', 'dbs', 'id'), help='sbs, dbs, or id')
+  parser.add_argument('--type', '--style', required=False, default='sbs', choices=('sbs', 'dbs', 'id', 'ind89'), help='sbs, dbs, or id')
   parser.add_argument('--name', required=False, help='name of plot')
   parser.add_argument('--title', required=False, help='name of plot')
   parser.add_argument('--target', required=False, default='plot.png', help='output filename')

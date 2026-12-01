@@ -1,0 +1,10 @@
+{
+  "source_revision": "4e665b0d356c1b886c38392edd9a6a426f5f6f18",
+  "records": 3010,
+  "seed": 20251102,
+  "oracle": "scripts/verify_indel89.R",
+  "R": "4.4.1",
+  "scope": "Prepared-context segmentation, assignment and highspecific filter; no BSgenome loading",
+  "safety_patch": "C++ terminal iterator bound guard; no rule changes",
+  "sha256": "37acf12457af41ed7244e06fbdd728820d98bd89977ece6729811f49698d9587"
+}

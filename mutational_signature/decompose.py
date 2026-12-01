@@ -6,6 +6,8 @@
 import argparse
 import collections
 import itertools
+import io
+import json
 import logging
 import math
 import random
@@ -247,6 +249,8 @@ def fit_signature_matrix(A, b, names, metric='cosine', solver='basin', max_sigs=
   else:
     if solver == 'basin':
       result = deterministic_solver(A, b, metric, max_sigs)
+    elif solver == 'nnls':
+      result = scipy.optimize.nnls(A, b)[0]
     elif solver == 'grid':
       result = grid_search(A, b, metric, max_sigs)
     else:
@@ -275,6 +279,20 @@ def fit_signature_matrix(A, b, names, metric='cosine', solver='basin', max_sigs=
 
 
 def decompose(signatures_fh, counts_fh, out, metric='cosine', seed=None, evaluate=None, solver='basin', max_sigs=None, context_cutoff=1e6, error_contribution=False, strand=False, counts_column='Count'):
+  text = signatures_fh.read()
+  from mutational_signature.indel89_channels import CHANNEL_SET
+  header = text.splitlines()[0].split('\t')[1:] if text.strip() else []
+  if any(c in CHANNEL_SET or 'Ins(' in c or 'Del(' in c for c in header):
+    if strand or evaluate is not None or context_cutoff != 1e6:
+      raise ValueError('ID89 does not support strand, evaluate or context_cutoff')
+    from mutational_signature.indel89_fit import decompose as decompose89
+    return decompose89(io.StringIO(text), counts_fh, out, metric, solver,
+                       max_sigs, counts_column, error_contribution)
+  counts_text = counts_fh.read()
+  if any(line.split('\t')[0] in CHANNEL_SET for line in counts_text.splitlines()[1:]):
+    raise ValueError('ID89 counts require a matching 89-channel reference matrix')
+  counts_fh = io.StringIO(counts_text)
+  signatures_fh = io.StringIO(text)
   logging.debug('starting...')
 
   if seed is not None:
@@ -455,10 +473,11 @@ def decompose(signatures_fh, counts_fh, out, metric='cosine', seed=None, evaluat
 
 if __name__ == '__main__':
   parser = argparse.ArgumentParser(description='Decompose context counts into reference signature exposures')
+  parser.add_argument('--fit-json', help='ID89 reconstruction, residuals and fit metadata JSON')
   parser.add_argument('--signatures', required=True, help='mutational signatures e.g. cosmic')
   parser.add_argument('--counts', required=True, help='counts file')
   parser.add_argument('--metric', required=False, default='cosine', help='metric: cosine, euclidean, kl or l1') # kl=kullback-leibler todo: add hellinger
-  parser.add_argument('--solver', required=False, default='basin', help='solver. basin, grid')
+  parser.add_argument('--solver', required=False, default='basin', help='solver. basin, grid; ID89 also supports nnls')
   parser.add_argument('--max_sigs', required=False, type=int, help='maximum number of sigs to use')
   parser.add_argument('--context_cutoff', required=False, type=float, default=1e6, help='exclude signatures with contexts above this percent that are not represented in the sample') # deconstructSigs = 0.2
   parser.add_argument('--error_contribution', action='store_true', help='show contribution of each context to error')
@@ -473,4 +492,11 @@ if __name__ == '__main__':
   else:
     logging.basicConfig(format='%(asctime)s %(levelname)s %(message)s', level=logging.INFO)
 
-  decompose(open(args.signatures, 'r'), open(args.counts, 'r'), sys.stdout, args.metric, args.seed, args.evaluate, args.solver, args.max_sigs, args.context_cutoff, args.error_contribution, args.strand, args.count_column)
+  result = decompose(open(args.signatures, 'r'), open(args.counts, 'r'), sys.stdout, args.metric, args.seed, args.evaluate, args.solver, args.max_sigs, args.context_cutoff, args.error_contribution, args.strand, args.count_column)
+
+  if args.fit_json:
+    if result.get('taxonomy') != 'koh2025-89':
+      parser.error('--fit-json currently requires ID89 references')
+    with open(args.fit_json, 'w') as f:
+      json.dump(result, f, indent=2)
+      f.write('\n')
