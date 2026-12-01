@@ -292,3 +292,46 @@ Regression checks, including a synthetic VCF/RefSeq CLI run:
 ```bash
 uv run pytest tests/test_indel_strands.py
 ```
+
+## Compound variant columns in MAF/TSV input
+
+`count.py` MAF column options accept `column-N` selectors: split the source
+column on `-` and select zero-based component N. For a `variant` column holding
+`chr1-12345-CT-C`, use `variant-0` for chromosome, `variant-1` for the 1-based
+position, `variant-2` for reference and `variant-3` for alternate allele.
+Exact column names take precedence: a literal `variant-0` column is read
+directly if present. Source column names can themselves contain hyphens.
+Missing source columns, absent components and empty selected components raise
+an error rather than silently misassigning variants.
+
+```bash
+uv run count --genome genome.fa --vcf variants.tsv --vcf_not_zipped \
+  --maf_sample SAMPLE --maf_sample_column sample \
+  --maf_chrom_column variant-0 --maf_pos_column variant-1 \
+  --maf_ref_column variant-2 --maf_alt_column variant-3 \
+  --indels --just_indels --transcripts refseq.tsv.gz \
+  --out sample.indel-strands.counts
+```
+
+This uses the existing MAF/TSV reader: `--maf_sample` selects that input mode
+and filters to the named sample. By default the example requires `sample`,
+`variant` and `FILTER` columns; use `--maf_filter_column` for a differently named
+filter column. For datasets such as GEL exports with no filter column, add
+`--maf_no_filter` (alias `--maf-no-filter`). This skips filter-column lookup and
+sets the record's filter status to `None` (unset); it does not label records as
+`PASS` or apply a quality filter. It cannot be combined with an explicit
+`--maf_filter_column`. Without the flag, a missing filter column still raises an
+error. Other required columns and invalid component selectors still raise errors.
+Omit `--vcf_not_zipped` for gzip input. Positions are 1-based and indels
+must be normalized, with anchored VCF-style REF/ALT alleles in the compound
+value. A `-` used as an empty-allele marker is ambiguous with this delimiter;
+use anchored alleles or separate columns for such records. Separate MAF columns
+and VCF input remain supported. ID89 MAF input remains unsupported.
+
+```bash
+uv run pytest tests/test_variant_column.py tests/test_indel_strands.py
+```
+
+The unused top-level `indel89_channels` import has been removed from `count.py`.
+Standard SBS/DBS/ID83 counting does not require ID89 modules; those modules are
+loaded only when ID89 counting is explicitly selected.

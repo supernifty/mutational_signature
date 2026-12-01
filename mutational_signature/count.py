@@ -553,7 +553,18 @@ def count(genome_fh, vcf_in, out=None, chroms=None, variant_filter=None, doublet
   return {'chroms': chroms, 'counts': counts, 'total': total_count, 'qc': event_qc}
 
 def get_value(header, col, row):
-  return row[header.index(col)]
+  '''Read an exact column, or a zero-based component of column-N split on -.'''
+  if col in header:
+    return row[header.index(col)]
+  source, separator, component = col.rpartition('-')
+  if not separator or not component.isdigit() or source not in header:
+    raise ValueError('column {!r} not found; expected an exact column name or column-N selector'.format(col))
+  value = row[header.index(source)]
+  parts = value.split('-')
+  index = int(component)
+  if index >= len(parts) or not parts[index]:
+    raise ValueError('cannot extract {!r}: column {!r} has no nonempty component {}'.format(col, source, index))
+  return parts[index]
 
 def get_info(header, row):
   return {header[i]: row[i] for i in range(len(header))}
@@ -593,7 +604,7 @@ def maf_to_vcf(maf, sample, sample_col, chrom_col, pos_col, ref_col, alt_col, is
       pos += 1 # fix for TCGA mafs
     ref = ref.replace('-', '')
     alt = get_value(header, alt_col, row).replace('-', '')
-    flter = get_value(header, maf_filter_column, row)
+    flter = None if maf_filter_column is None else get_value(header, maf_filter_column, row)
     info = get_info(header, row)
 
     yield Variant(chrom, pos, ref, (alt,), flter, info)
@@ -606,11 +617,15 @@ if __name__ == '__main__':
   parser.add_argument('--vcf_not_zipped', action='store_true', help='do not try to unzip (only matters for maf)')
   parser.add_argument('--maf_sample', required=False, help='vcf is actually a maf with this sample of interest')
   parser.add_argument('--maf_sample_column', required=False, default='Tumor_Sample_Barcode', help='maf chrom column name')
-  parser.add_argument('--maf_chrom_column', required=False, default='Chromosome', help='maf chrom column name')
-  parser.add_argument('--maf_pos_column', required=False, default='Start_Position', help='maf pos column name')
-  parser.add_argument('--maf_ref_column', required=False, default='Reference_Allele', help='maf ref column name')
-  parser.add_argument('--maf_alt_column', required=False, default='Tumor_Seq_Allele2', help='maf alt column name')
-  parser.add_argument('--maf_filter_column', required=False, default='FILTER', help='maf alt column name')
+  parser.add_argument('--maf_chrom_column', required=False, default='Chromosome', help='maf chrom column name or column-N selector (e.g. variant-0)')
+  parser.add_argument('--maf_pos_column', required=False, default='Start_Position', help='maf pos column name or column-N selector (e.g. variant-1)')
+  parser.add_argument('--maf_ref_column', required=False, default='Reference_Allele', help='maf ref column name or column-N selector (e.g. variant-2)')
+  parser.add_argument('--maf_alt_column', required=False, default='Tumor_Seq_Allele2', help='maf alt column name or column-N selector (e.g. variant-3)')
+  filter_group = parser.add_mutually_exclusive_group()
+  filter_group.add_argument('--maf_filter_column', default='FILTER', help='maf filter column name (default: FILTER)')
+  filter_group.add_argument('--maf_no_filter', '--maf-no-filter', dest='maf_filter_column',
+                            action='store_const', const=None,
+                            help='read MAF/TSV without a filter column; leave filter status unset')
   parser.add_argument('--doublets', action='store_true', help='count doublets')
   parser.add_argument('--indels', action='store_true', help='count indels')
   parser.add_argument('--just_indels', action='store_true', help='count only indels')
